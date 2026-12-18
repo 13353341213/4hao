@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="app-version" content="2026.12.18-backend-3" />
+  <meta name="app-version" content="2026.12.18-backend-4" />
   <meta name="description" content="温控表自助下单系统：客户扫码选购商品、提交订单，商家可在后台跨设备管理产品与订单。" />
   <meta name="theme-color" content="#ffffff" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
@@ -413,10 +413,10 @@
     .img-upload-row { display: flex; gap: 16px; align-items: flex-start; }
 
     /* ===== 客户信息 / 订单商品 / 分类 / 我的客户 ===== */
-    .copy-row { display:flex; align-items:center; gap:8px; padding:4px 0; font-size:13px; line-height:1.6; }
+    .copy-row { display:flex; align-items:center; gap:6px; padding:1px 0; font-size:13px; line-height:1.35; }
     .copy-row-label { flex:0 0 64px; color:#5F6B7A; font-weight:600; }
     .copy-row-value { flex:1; min-width:0; overflow-wrap:anywhere; }
-    .copy-btn { flex:0 0 auto; min-height:44px; padding:6px 14px; border-radius:var(--rounded-full); background:var(--surface); color:var(--text); font-size:12px; font-weight:600; cursor:pointer; }
+    .copy-btn { flex:0 0 auto; min-height:44px; min-width:56px; padding:2px 12px; border-radius:var(--rounded-full); background:var(--surface); color:var(--text); font-size:12px; font-weight:600; cursor:pointer; }
     .copy-btn:hover { background:var(--hover-bg); }
     .copy-btn[disabled] { opacity:.45; cursor:default; }
     .order-items { display:flex; flex-direction:column; gap:10px; }
@@ -448,7 +448,7 @@
     .customer-item.expanded .customer-chevron { transform:rotate(180deg); }
     .customer-detail { padding:2px 18px 22px 76px; animation:customerDetailIn .25s ease; }
     @keyframes customerDetailIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
-    .customer-info-box { background:var(--surface); border-radius:20px; padding:8px 16px; }
+    .customer-info-box { background:var(--surface); border-radius:20px; padding:4px 14px; }
     .customer-info-box .copy-btn { background:#fff; }
     .customer-orders-title { font-weight:700; font-size:14px; margin:20px 0 12px; }
     .customer-orders { display:flex; flex-direction:column; gap:12px; }
@@ -787,6 +787,25 @@
       :focus-visible { outline:3px solid Highlight; box-shadow:none; }
       .cat-tab.active,.admin-nav-item.active { outline:2px solid Highlight; }
     }
+
+    /* ===== 客户页底部导航 / 我的订单 / 内联改价 ===== */
+    .bottom-nav { position:fixed; left:50%; transform:translateX(-50%); bottom:0; width:100%; max-width:480px; z-index:110; display:flex; background:rgba(255,255,255,.96); border-top:1px solid var(--border); padding:6px 12px calc(6px + env(safe-area-inset-bottom)); backdrop-filter:blur(8px); }
+    .bottom-nav-item { flex:1; min-height:52px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; border-radius:18px; color:var(--text-muted); font-size:12px; font-weight:600; position:relative; }
+    .bottom-nav-item svg { width:22px; height:22px; }
+    .bottom-nav-item.active { color:var(--accent-text); background:var(--accent-soft); }
+    .bottom-nav-badge { position:absolute; top:4px; right:calc(50% - 22px); min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--danger); color:#fff; font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+    .cart-bar { bottom:calc(76px + env(safe-area-inset-bottom)); }
+    @media (max-width:768px) { .cart-bar { bottom:calc(76px + env(safe-area-inset-bottom)); } #app { padding-bottom:calc(176px + env(safe-area-inset-bottom)); } }
+    .my-orders-page { padding:20px 20px 32px; }
+    .my-order-card { background:var(--surface); border-radius:var(--rounded-panel); padding:18px; margin-bottom:14px; }
+    .my-order-head { display:flex; justify-content:space-between; align-items:center; gap:8px 12px; flex-wrap:wrap; margin-bottom:12px; font-size:13px; }
+    .my-order-date { font-weight:700; font-size:14px; }
+    .my-order-id { font-family:monospace; color:var(--text-muted); font-size:12px; }
+    .my-order-amount { color:var(--accent-text); font-weight:700; font-size:16px; }
+    .price-edit { display:flex; align-items:center; gap:6px; }
+    .price-edit .yen { color:var(--accent-text); font-weight:700; }
+    .price-input { width:92px; min-height:44px; padding:6px 10px; border:1px solid var(--border); border-radius:12px; font-size:14px; font-weight:700; color:var(--accent-text); background:#fff; }
+    @media print { .bottom-nav { display:none !important; } }
   </style>
 </head>
 <body>
@@ -3139,6 +3158,7 @@ var qrcode = function() {
     ORDERS: 'tc_orders',
     SETTINGS: 'tc_settings',
     CART: 'tc_cart',
+    DEVICE_TOKEN: 'tc_device_token',
   };
 
   var DEFAULT_CATEGORIES = ['温控表', '调压表', '模块'];
@@ -3317,6 +3337,7 @@ var qrcode = function() {
     orders: [],
     passwordSet: false,
     authenticated: false,
+    wecomWebhookSet: false,
     loaded: false
   };
   function api(path, options) {
@@ -3342,6 +3363,7 @@ var qrcode = function() {
     if (data.admin) {
       serverData.passwordSet = !!data.admin.passwordSet;
       serverData.authenticated = !!data.admin.authenticated;
+      serverData.wecomWebhookSet = !!data.admin.wecomWebhookSet;
     }
     serverData.loaded = true;
     state.products = serverData.products;
@@ -3398,6 +3420,21 @@ var qrcode = function() {
     return out;
   }
   function saveCart(c) { return storageSet(STORAGE.CART, JSON.stringify(c || {})); }
+  /* 设备令牌：「我的订单」凭此查询本设备订单；服务器只存哈希。
+     换手机/清缓存后令牌丢失，历史订单无法在此查看（可联系商家）。 */
+  function getDeviceToken(create) {
+    var t = storageGet(STORAGE.DEVICE_TOKEN);
+    if (t && /^[A-Za-z0-9_-]{16,128}$/.test(t)) return t;
+    if (!create) return '';
+    var arr = new Uint8Array(24);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+    else for (var i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+    t = Array.prototype.map.call(arr, function(b) {
+      return ('0' + b.toString(16)).slice(-2);
+    }).join('');
+    storageSet(STORAGE.DEVICE_TOKEN, t);
+    return t;
+  }
 
   /* 后台密码：只存服务器端（scrypt 加盐哈希），前端只知道是否已设置。 */
   function hasAdminPassword() { return serverData.passwordSet; }
@@ -3655,7 +3692,110 @@ var qrcode = function() {
     currentOrder: null,
     drawer: false,
     qrModal: false,
+    myOrders: null, // null 未加载 / { loading, orders, error }
   };
+
+  /* 客户页底部导航：首页 / 购物车 / 我的订单 */
+  function bottomNavHtml(active) {
+    var cartQty = 0;
+    for (var pid in state.cart) if (state.cart[pid].qty > 0) cartQty += state.cart[pid].qty;
+    function item(key, label, icon, badge) {
+      return '<button type="button" class="bottom-nav-item' + (active === key ? ' active' : '') +
+        '" data-bottom-nav="' + key + '"' + (active === key ? ' aria-current="page"' : '') +
+        ' aria-label="' + label + (badge ? '，共 ' + badge + ' 件' : '') + '">' + icon +
+        '<span>' + label + '</span>' +
+        (badge ? '<span class="bottom-nav-badge" aria-hidden="true">' + (badge > 99 ? '99+' : badge) + '</span>' : '') +
+        '</button>';
+    }
+    var homeIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>';
+    var cartIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.4 12.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6"/></svg>';
+    var ordersIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-3-2-2 2-2-2-2 2-3-2V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h6"/></svg>';
+    return '<nav class="bottom-nav" aria-label="客户导航">' +
+      item('shop', '首页', homeIcon, 0) +
+      item('cart', '购物车', cartIcon, cartQty) +
+      item('myOrders', '我的订单', ordersIcon, 0) +
+      '</nav>';
+  }
+  function bindBottomNav() {
+    document.querySelectorAll('[data-bottom-nav]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var key = this.dataset.bottomNav;
+        if (key === 'shop') {
+          state.page = 'shop'; state.drawer = false; renderShop();
+        } else if (key === 'cart') {
+          state.page = 'shop'; state.drawer = true; renderShop();
+          var closeBtn = document.getElementById('drawerCloseBtn');
+          if (closeBtn) closeBtn.focus();
+        } else if (key === 'myOrders') {
+          state.page = 'myOrders'; state.drawer = false;
+          renderMyOrders();
+          loadMyOrders();
+        }
+      });
+    });
+  }
+  function loadMyOrders() {
+    var token = getDeviceToken(false);
+    if (!token) {
+      state.myOrders = { loading: false, orders: [], error: '' };
+      if (state.page === 'myOrders') renderMyOrders();
+      return;
+    }
+    state.myOrders = { loading: true, orders: (state.myOrders && state.myOrders.orders) || [], error: '' };
+    api('/api/my-orders', { method: 'POST', body: { deviceToken: token } })
+      .then(function(data) {
+        state.myOrders = { loading: false, orders: sanitizeOrders(data.orders) || [], error: '' };
+        if (state.page === 'myOrders') renderMyOrders();
+      })
+      .catch(function(e) {
+        state.myOrders = { loading: false, orders: [], error: e.message || '加载失败' };
+        if (state.page === 'myOrders') renderMyOrders();
+      });
+  }
+  function renderMyOrders() {
+    var app = document.getElementById('app');
+    var mo = state.myOrders || { loading: true, orders: [], error: '' };
+    var html = '';
+    html += '<header class="app-header"><div class="app-header-inner">';
+    html += '<div><h1 class="app-title">我的订单</h1><p class="app-subtitle">' + esc(state.settings.shopName) + '</p></div>';
+    html += '</div></header>';
+    html += '<main class="my-orders-page" id="mainContent" tabindex="-1">';
+    if (mo.loading && !mo.orders.length) {
+      html += '<div class="empty-state" role="status"><div class="empty-state-text">正在加载订单…</div></div>';
+    } else if (mo.error) {
+      html += '<div class="empty-state"><div class="empty-state-text">订单加载失败：' + esc(mo.error) + '</div>' +
+        '<button type="button" class="clear-search-btn" id="myOrdersRetry">重新加载</button></div>';
+    } else if (!mo.orders.length) {
+      html += '<div class="empty-state"><div class="empty-state-text">这台设备还没有下单记录</div>' +
+        '<p style="font-size:13px;color:var(--text-muted);line-height:1.8;margin-top:10px">订单记录保存在下单的手机浏览器中；换手机或清除浏览器缓存后，这里看不到以前的订单，如需查询请联系商家。</p>' +
+        '<button type="button" class="clear-search-btn" id="myOrdersGoShop">去选购商品</button></div>';
+    } else {
+      html += '<p class="sr-only" role="status">共 ' + mo.orders.length + ' 个订单</p>';
+      mo.orders.forEach(function(o) {
+        html += '<article class="my-order-card" aria-label="订单 ' + esc(o.id) + '">';
+        html += '<div class="my-order-head"><span><span class="my-order-date">' + fmtDate(o.createdAt) + '</span> ' +
+          '<span class="my-order-id">' + esc(o.id) + '</span></span>';
+        html += '<span style="display:inline-flex;align-items:center;gap:10px"><span class="status-badge ' + esc(o.status) + '">' +
+          getStatusText(o.status) + '</span><span class="my-order-amount">' + fmtPrice(o.totalAmount) + '</span></span></div>';
+        html += orderItemsHtml(o);
+        if (o.orderRemark) {
+          html += '<div style="margin-top:10px;font-size:13px;color:var(--text-muted)">客户备注：' + esc(o.orderRemark) + '</div>';
+        }
+        html += '<div style="margin-top:10px;font-size:12px;color:var(--text-muted)">共 ' + o.totalQty + ' 件 · 收货人 ' +
+          esc(o.receiver) + (o.company ? ' · ' + esc(o.company) : '') + '</div>';
+        html += '</article>';
+      });
+    }
+    html += '</main>';
+    html += bottomNavHtml('myOrders');
+    app.innerHTML = html;
+    document.body.style.overflow = '';
+    bindBottomNav();
+    var retry = document.getElementById('myOrdersRetry');
+    if (retry) retry.addEventListener('click', loadMyOrders);
+    var goShop = document.getElementById('myOrdersGoShop');
+    if (goShop) goShop.addEventListener('click', function() { state.page = 'shop'; renderShop(); });
+  }
 
   /* ========== 渲染：客户端首页 ========== */
   function renderShop() {
@@ -3789,10 +3929,12 @@ var qrcode = function() {
     }
     html += '<button type="button" class="shop-footer-admin" id="adminEntryLink" aria-label="商家管理入口" style="display:block;width:100%">管理</button>';
     html += '</main>';
+    html += bottomNavHtml('shop');
 
     app.innerHTML = html;
     document.body.style.overflow = state.drawer ? 'hidden' : '';
     bindShopEvents();
+    bindBottomNav();
   }
 
   function bindShopEvents() {
@@ -4022,7 +4164,8 @@ var qrcode = function() {
       submitBtn.disabled = true; submitBtn.textContent = '提交中…';
       api('/api/orders', { method: 'POST', body: {
         items: orderItems.map(function(it) { return { id: it.id, qty: it.qty, remark: it.remark }; }),
-        receiver: receiver, company: company, phone: phone, address: address, orderRemark: remark
+        receiver: receiver, company: company, phone: phone, address: address, orderRemark: remark,
+        deviceToken: getDeviceToken(true)
       } }).then(function(data) {
         state.cart = {};
         saveCart({});
@@ -4108,6 +4251,7 @@ var qrcode = function() {
     html += '</div>';
 
     html += '</main>';
+    html += bottomNavHtml('myOrders');
 
     // QR modal
     if (state.qrModal) {
@@ -4126,6 +4270,7 @@ var qrcode = function() {
       state.page = 'shop';
       renderShop();
     });
+    bindBottomNav();
     document.getElementById('copyBtn').addEventListener('click', function() { copyOrder(o); });
     document.getElementById('exportBtn').addEventListener('click', function() { exportOrder(o); });
     var qrBtn = document.getElementById('qrBtn');
@@ -4203,6 +4348,7 @@ var qrcode = function() {
     oSearch: '',
     cSearch: '',
     expandedCustomers: {},
+    wecomClearPending: false,
     editingCategory: '',
     qrSize: 400,
   };
@@ -4426,7 +4572,7 @@ var qrcode = function() {
     });
 
     html += '<div class="table-scroll" tabindex="0" role="region" aria-label="数据表格，可横向滚动"><table class="admin-table">';
-    html += '<thead><tr><th scope="col" style="width:60px">图片</th><th scope="col">产品名称</th><th scope="col" style="width:90px">分类</th><th scope="col" style="width:100px">价格</th><th scope="col" style="width:120px">规格</th><th scope="col" style="width:160px">操作</th></tr></thead>';
+    html += '<thead><tr><th scope="col" style="width:60px">图片</th><th scope="col">产品名称</th><th scope="col" style="width:90px">分类</th><th scope="col" style="width:190px">价格（可直接修改）</th><th scope="col" style="width:120px">规格</th><th scope="col" style="width:160px">操作</th></tr></thead>';
     html += '<tbody>';
     if (list.length === 0) {
       html += '<tr><td colspan="6"><div class="empty-state"><div class="empty-state-text">暂无产品数据</div></div></td></tr>';
@@ -4439,7 +4585,12 @@ var qrcode = function() {
         html += '</td>';
         html += '<td><div style="font-weight:600">' + esc(p.name) + '</div><div style="font-size:12px;color:#5F6B7A;margin-top:2px">' + esc(p.description || '') + '</div></td>';
         html += '<td>' + esc(p.category) + '</td>';
-        html += '<td style="color:var(--accent-text);font-weight:700">' + fmtPrice(p.price) + '</td>';
+        html += '<td><div class="price-edit"><span class="yen" aria-hidden="true">¥</span>' +
+          '<label class="sr-only" for="price-' + esc(p.id) + '">' + esc(p.name) + '价格（元）</label>' +
+          '<input type="number" class="price-input" id="price-' + esc(p.id) + '" data-price-input="' + esc(p.id) +
+          '" step="0.01" min="0" inputmode="decimal" value="' + Number(p.price).toFixed(2) + '" />' +
+          '<button type="button" class="admin-btn small primary" data-price-save="' + esc(p.id) +
+          '" aria-label="保存' + esc(p.name) + '的新价格">改价</button></div></td>';
         html += '<td>' + esc(p.spec || '-') + '</td>';
         html += '<td><div class="admin-table-actions">';
         html += '<button class="admin-btn small secondary" data-edit="' + esc(p.id) + '" aria-label="编辑' + esc(p.name) + '">编辑</button>';
@@ -4585,14 +4736,56 @@ var qrcode = function() {
     document.querySelectorAll('[data-del]').forEach(function(btn) {
       btn.addEventListener('click', function() {
         var id = this.dataset.del;
-        if (!confirm('确定删除该产品吗？')) return;
+        var prod = state.products.find(function(x) { return x.id === id; });
+        var name = prod ? prod.name : '该产品';
+        if (!confirm('确定删除已上架商品「' + name + '」吗？删除后客户页面将不再显示，已有订单记录不受影响。')) return;
         var list = state.products.filter(function(p) { return p.id !== id; });
         saveProducts(list);
         state.products = list;
         if (state.cart[id]) { delete state.cart[id]; saveCart(state.cart); }
         renderAdmin();
-        toast('已删除');
+        toast('已删除「' + name + '」');
       });
+    });
+    // 内联改价：点「改价」或在输入框按回车保存，同步服务器，客户页立即生效
+    function saveInlinePrice(id, input, btn) {
+      var prod = state.products.find(function(x) { return x.id === id; });
+      if (!prod || !input) return;
+      var raw = input.value.trim();
+      var priceNum = Number(raw);
+      if (raw === '' || !isFinite(priceNum) || priceNum < 0 || priceNum > MAX_PRICE) {
+        toast('请输入 0 到 ' + MAX_PRICE + ' 之间的价格');
+        input.setAttribute('aria-invalid', 'true');
+        input.focus(); input.select();
+        return;
+      }
+      var newPrice = Math.round(priceNum * 100) / 100;
+      if (newPrice === prod.price) { toast('价格未变化'); return; }
+      if (btn) btn.disabled = true;
+      var list = state.products.map(function(x) {
+        return x.id === id ? Object.assign({}, x, { price: newPrice }) : x;
+      });
+      saveProducts(list);
+      state.products = list;
+      renderAdmin();
+      var next = document.querySelector('[data-price-input="' + CSS.escape(id) + '"]');
+      if (next) next.focus();
+      toast('「' + prod.name + '」价格已改为 ' + fmtPrice(newPrice));
+    }
+    document.querySelectorAll('[data-price-save]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var id = this.dataset.priceSave;
+        saveInlinePrice(id, document.querySelector('[data-price-input="' + CSS.escape(id) + '"]'), this);
+      });
+    });
+    document.querySelectorAll('[data-price-input]').forEach(function(input) {
+      input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          saveInlinePrice(this.dataset.priceInput, this, null);
+        }
+      });
+      input.addEventListener('input', function() { this.removeAttribute('aria-invalid'); });
     });
     function closeProductModal() {
       adminState.productModal = false;
@@ -4721,7 +4914,7 @@ var qrcode = function() {
     });
 
     html += '<div class="table-scroll" tabindex="0" role="region" aria-label="数据表格，可横向滚动"><table class="admin-table">';
-    html += '<thead><tr><th scope="col">订单号/时间</th><th scope="col" style="min-width:280px">客户信息（可复制）</th><th scope="col" style="min-width:260px">下单产品</th><th scope="col" style="min-width:180px">备注</th><th scope="col">金额</th><th scope="col">状态</th><th scope="col" style="width:200px">操作</th></tr></thead>';
+    html += '<thead><tr><th scope="col">订单号/时间</th><th scope="col" style="min-width:280px">客户信息</th><th scope="col" style="min-width:260px">下单产品</th><th scope="col" style="min-width:180px">备注</th><th scope="col">金额</th><th scope="col">状态</th><th scope="col" style="width:200px">操作</th></tr></thead>';
     html += '<tbody>';
     if (filtered.length === 0) {
       html += '<tr><td colspan="7"><div class="empty-state"><div class="empty-state-text">暂无订单数据</div></div></td></tr>';
@@ -5007,6 +5200,23 @@ var qrcode = function() {
     html += '<div class="form-group"><label for="s_payNotice">转账说明</label><textarea id="s_payNotice" rows="3" placeholder="显示在订单页面的付款提示">' + esc(s.payNotice || '') + '</textarea></div>';
     html += '</section>';
 
+    html += '<section class="settings-section"><h2 class="settings-section-title">新订单提醒（企业微信）</h2>';
+    html += '<div class="form-group"><label for="s_wecomWebhook">企业微信群机器人 Webhook' +
+      (serverData.wecomWebhookSet && !adminState.wecomClearPending ? '（已设置，留空不修改）' : '（未设置）') + '</label>' +
+      '<input type="password" id="s_wecomWebhook" autocomplete="off" placeholder="' +
+      (serverData.wecomWebhookSet ? '已设置，如需更换请粘贴新的 Webhook 地址' : '粘贴 https://qyapi.weixin.qq.com/ 开头的 Webhook 地址') +
+      '" aria-describedby="sWecomHelp" />' +
+      '<p id="sWecomHelp" style="font-size:12px;color:#6b7280;margin-top:6px;line-height:1.7">客户下单后，机器人会在企业微信群里提醒你。获取方式：企业微信建群 → 群设置 → 群机器人 → 添加机器人，复制 Webhook 地址粘贴到这里，点上方「保存设置」，再点「发送测试提醒」验证。地址只保存在服务器上，不会回显，也不会包含在导出备份中。</p></div>';
+    html += '<div style="display:flex;gap:10px;flex-wrap:wrap">';
+    html += '<button type="button" class="admin-btn secondary" id="s_wecomTestBtn">发送测试提醒</button>';
+    if (serverData.wecomWebhookSet && !adminState.wecomClearPending) {
+      html += '<button type="button" class="admin-btn danger" id="s_wecomClearBtn">清除 Webhook</button>';
+    }
+    if (adminState.wecomClearPending) {
+      html += '<span style="font-size:13px;color:#B42318;align-self:center">已标记清除，点上方「保存设置」后生效</span>';
+    }
+    html += '</div></section>';
+
     html += '<section class="settings-section"><h2 class="settings-section-title">安全设置</h2>';
     html += '<div class="form-row-2">';
     html += '<div class="form-group"><label for="s_adminPassword">新管理密码（留空不修改）</label><input type="password" id="s_adminPassword" autocomplete="new-password" placeholder="至少 8 位，含字母和数字" aria-describedby="sAdminPwdHelp" /><p class="sr-only" id="sAdminPwdHelp">留空表示不修改密码；如填写，至少 8 位并同时包含字母和数字</p></div>';
@@ -5027,7 +5237,7 @@ var qrcode = function() {
     html += '<button class="admin-btn danger" id="s_clearBtn">× 清除所有数据</button>';
     html += '</div>';
     html += '<div style="font-size:12px;color:#6b7280;margin-top:10px;line-height:1.7">';
-    html += '• 导出内容：店铺设置、产品列表、商品分类、收款信息、订单数据（含商家备注，不含管理密码）；备份文件请妥善保管<br>';
+    html += '• 导出内容：店铺设置、产品列表、商品分类、收款信息、订单数据（含商家备注，不含管理密码和企业微信 Webhook）；备份文件请妥善保管<br>';
     html += '• 导入将覆盖当前所有数据，请谨慎操作</div>';
 
     html += '</section>';
@@ -5064,16 +5274,59 @@ var qrcode = function() {
         wechatPay: document.getElementById('s_wechatPay').value.trim(),
         payNotice: document.getElementById('s_payNotice').value
       });
+      var wecomInput = document.getElementById('s_wecomWebhook');
+      var wecomVal = wecomInput ? wecomInput.value.trim() : '';
+      if (wecomVal && wecomVal.indexOf('https://qyapi.weixin.qq.com/') !== 0) {
+        toast('企业微信 Webhook 地址应以 https://qyapi.weixin.qq.com/ 开头');
+        wecomInput.setAttribute('aria-invalid', 'true'); wecomInput.focus(); return;
+      }
+      if (wecomVal) s.wecomWebhook = wecomVal;
+      else if (adminState.wecomClearPending) s.wecomWebhook = '';
       btn.disabled = true;
       api('/api/admin/settings', { method: 'PUT', body: { settings: s, newPassword: newPwd || undefined } })
         .then(function(data) {
           btn.disabled = false;
           serverData.settings = sanitizeSettings(data.settings);
           state.settings = serverData.settings;
+          serverData.wecomWebhookSet = !!data.wecomWebhookSet;
+          adminState.wecomClearPending = false;
           renderAdmin();
           toast(newPwd ? '密码已修改，所有设备请用新密码登录' : '设置已保存');
         })
         .catch(function(e) { btn.disabled = false; toast('保存失败：' + e.message); });
+    });
+
+    var wecomTestBtn = document.getElementById('s_wecomTestBtn');
+    if (wecomTestBtn) wecomTestBtn.addEventListener('click', function() {
+      var input = document.getElementById('s_wecomWebhook');
+      var val = input ? input.value.trim() : '';
+      if (val && val.indexOf('https://qyapi.weixin.qq.com/') !== 0) {
+        toast('企业微信 Webhook 地址应以 https://qyapi.weixin.qq.com/ 开头');
+        input.setAttribute('aria-invalid', 'true'); input.focus(); return;
+      }
+      if (!val && !serverData.wecomWebhookSet) {
+        toast('请先填写 Webhook 地址'); if (input) input.focus(); return;
+      }
+      wecomTestBtn.disabled = true;
+      wecomTestBtn.textContent = '发送中…';
+      api('/api/admin/wecom-test', { method: 'POST', body: val ? { wecomWebhook: val } : {} })
+        .then(function() {
+          wecomTestBtn.disabled = false;
+          wecomTestBtn.textContent = '发送测试提醒';
+          toast('测试提醒已发送，请到企业微信群查看');
+        })
+        .catch(function(e) {
+          wecomTestBtn.disabled = false;
+          wecomTestBtn.textContent = '发送测试提醒';
+          toast(e.message || '测试提醒发送失败');
+        });
+    });
+    var wecomClearBtn = document.getElementById('s_wecomClearBtn');
+    if (wecomClearBtn) wecomClearBtn.addEventListener('click', function() {
+      if (!confirm('确定清除企业微信 Webhook 吗？清除并保存后将不再收到新订单提醒。')) return;
+      adminState.wecomClearPending = true;
+      renderAdmin();
+      toast('已标记清除，请点上方「保存设置」生效');
     });
 
     document.getElementById('s_exportBtn').addEventListener('click', exportAllData);

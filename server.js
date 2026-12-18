@@ -27,6 +27,10 @@ const MAX_PRODUCTS = 2000;
 const MAX_CATEGORIES = 50;
 const MAX_CATEGORY_LEN = 30;
 const SEED_CATEGORIES = ['温控表', '调压表', '模块'];
+const ADMIN_URL = 'https://server-x-fkxq.go.altare.global/?admin=1';
+const WECOM_WEBHOOK_PREFIX = 'https://qyapi.weixin.qq.com/';
+// 仅供本地测试注入 mock 前缀，生产环境不设置此变量
+const WECOM_TEST_PREFIX = process.env.WECOM_WEBHOOK_ALLOW_PREFIX || '';
 
 /* ===== 种子数据（沿用现有业务数据） ===== */
 const SEED_PRODUCTS = [
@@ -138,6 +142,8 @@ function normalizeData(data) {
   if (!data.sessions || typeof data.sessions !== 'object') data.sessions = {};
   if (data.adminPassword === undefined) data.adminPassword = null;
   data.categories = deriveCategories(data.products, data.categories);
+  // 企业微信机器人 Webhook 只存服务器 settings，不进公开设置/导出
+  if (typeof data.settings.wecomWebhook !== 'string') data.settings.wecomWebhook = '';
   for (const o of data.orders) {
     if (o && typeof o === 'object' && o.merchantRemark == null) o.merchantRemark = '';
   }
@@ -213,7 +219,8 @@ function sanitizeStoredOrder(o) {
     receiver: cleanText(o.receiver, 50), company: cleanText(o.company, 100),
     phone: cleanText(o.phone, 30), address: cleanText(o.address, 300),
     orderRemark: cleanText(o.orderRemark, 500),
-    merchantRemark: cleanText(o.merchantRemark, 500)
+    merchantRemark: cleanText(o.merchantRemark, 500),
+    deviceTokenHash: /^[a-f0-9]{64}$/.test(o.deviceTokenHash || '') ? o.deviceTokenHash : ''
   };
 }
 function validateNewPassword(pwd) {
@@ -244,6 +251,79 @@ function genOrderNo(existing) {
     if (!used.has(id)) return id;
   }
   return 'TC' + d + Date.now().toString().slice(-6);
+}
+
+/* ===== 企业微信群机器人提醒 ===== */
+function validWecomWebhook(v) {
+  if (typeof v !== 'string') return false;
+  const s = v.trim();
+  if (!s || s.length > 500) return false;
+  if (s.startsWith(WECOM_WEBHOOK_PREFIX)) return true;
+  return !!WECOM_TEST_PREFIX && s.startsWith(WECOM_TEST_PREFIX);
+}
+function mdText(v) {
+  // 去掉尖括号防止 <@all> 等提及注入，换行压成空格
+  return String(v == null ? '' : v).replace(/[<>\r\n]+/g, ' ').trim();
+}
+function fmtDateTime(ts) {
+  try {
+    return new Intl.DateTimeFormat('zh-CN', {
+      timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hour12: false
+    }).format(new Date(ts)).replace(/\//g, '-');
+  } catch (e) { return new Date(ts).toISOString(); }
+}
+function orderNotifyContent(o) {
+  const lines = [
+    '## 🔔 新订单提醒',
+    '> 订单号：**' + mdText(o.id) + '**',
+    '> 客户公司：' + (mdText(o.company) || '未填写'),
+    '> 联系人：' + mdText(o.receiver) + '　手机号：' + mdText(o.phone),
+    '> 金额：**¥' + Number(o.totalAmount).toFixed(2) + '**（共 ' + o.totalQty + ' 件）',
+    '> 下单产品：'
+  ];
+  for (const it of o.items || []) {
+    lines.push('> · ' + mdText(it.name) + (it.spec ? '（' + mdText(it.spec) + '）' : '') +
+      ' × ' + it.qty);
+  }
+  if (o.orderRemark) lines.push('> 客户备注：' + mdText(o.orderRemark));
+  lines.push('> 下单时间：' + fmtDateTime(o.createdAt));
+  lines.push('[点击进入商家后台处理](' + ADMIN_URL + ')');
+  return lines.join('\n');
+}
+async function sendWecomMessage(webhook, content) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 5000);
+  try {
+    const res = await fetch(webhook, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ msgtype: 'markdown', markdown: { content } }),
+      signal: ctrl.signal
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || (data && data.errcode)) {
+      throw new Error('企业微信返回错误' + (data && data.errmsg ? '：' + data.errmsg : '（HTTP ' + res.status + '）'));
+    }
+    return true;
+  } finally { clearTimeout(timer); }
+}
+function notifyNewOrder(order, webhook) {
+  if (!webhook || !validWecomWebhook(webhook)) return;
+  // 异步发送，失败只记日志，不影响下单；日志不打印 webhook 地址
+  sendWecomMessage(webhook, orderNotifyContent(order))
+    .then(() => console.log('[wecom] 新订单提醒已发送', order.id))
+    .catch(e => console.error('[wecom] 新订单提醒发送失败', order.id, e.message));
+}
+function stripOrder(o) {
+  if (!o || typeof o !== 'object') return o;
+  const copy = Object.assign({}, o);
+  delete copy.deviceTokenHash;
+  return copy;
+}
+function deviceTokenHashOf(token) {
+  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{16,128}$/.test(token)) return '';
+  return crypto.createHash('sha256').update(token).digest('hex');
 }
 
 /* ===== 存储层 ===== */
@@ -383,13 +463,15 @@ function recordLoginFailure(ip) {
   return rec.lockUntil > Date.now();
 }
 const orderAttempts = new Map(); // ip -> timestamps[]
-function orderRateLimited(ip) {
+const myOrderAttempts = new Map();
+function rateLimited(map, ip, limit) {
   const now = Date.now();
-  const list = (orderAttempts.get(ip) || []).filter(t => now - t < 60000);
+  const list = (map.get(ip) || []).filter(t => now - t < 60000);
   list.push(now);
-  orderAttempts.set(ip, list);
-  return list.length > 20;
+  map.set(ip, list);
+  return list.length > limit;
 }
+function orderRateLimited(ip) { return rateLimited(orderAttempts, ip, 20); }
 function clientIp(req) {
   const fwd = req.headers['x-forwarded-for'];
   if (fwd) return String(fwd).split(',')[0].trim();
@@ -435,13 +517,16 @@ function publicSettings(settings) {
   return sanitizeSettings(settings, SEED_SETTINGS);
 }
 function bootstrapPayload(req, data) {
+  const authed = isAuthenticated(req, data);
   return {
     products: data.products,
     categories: deriveCategories(data.products, data.categories),
     settings: publicSettings(data.settings),
     admin: {
       passwordSet: !!data.adminPassword,
-      authenticated: isAuthenticated(req, data)
+      authenticated: authed,
+      // 仅登录后告知是否已设置企业微信提醒，永不回显 Webhook 地址
+      wecomWebhookSet: authed ? !!(data.settings && data.settings.wecomWebhook) : false
     }
   };
 }
@@ -478,7 +563,8 @@ async function handleApi(req, res, url) {
     if (!Array.isArray(body.items) || !body.items.length || body.items.length > MAX_ITEMS) {
       throw new HttpError(400, '购物车是空的');
     }
-    const order = await transact(data => {
+    const deviceHash = deviceTokenHashOf(body.deviceToken);
+    const result = await transact(data => {
       const byId = new Map(data.products.map(prod => [prod.id, prod]));
       const items = [];
       for (const raw of body.items) {
@@ -504,12 +590,28 @@ async function handleApi(req, res, url) {
         items,
         totalAmount: Math.round(totalAmount * 100) / 100,
         totalQty,
-        receiver, company, phone, address, orderRemark, merchantRemark: ''
+        receiver, company, phone, address, orderRemark, merchantRemark: '',
+        deviceTokenHash: deviceHash
       };
       data.orders.unshift(o);
-      return o;
+      return { order: o, webhook: (data.settings && data.settings.wecomWebhook) || '' };
     });
-    return sendJson(res, 201, { order });
+    notifyNewOrder(result.order, result.webhook);
+    return sendJson(res, 201, { order: stripOrder(result.order) });
+  }
+
+  // 我的订单：凭设备令牌查询本设备下过的订单（只存哈希，旧订单无令牌查不到）
+  if (p === '/api/my-orders' && method === 'POST') {
+    if (rateLimited(myOrderAttempts, ip, 60)) throw new HttpError(429, '查询过于频繁，请稍后再试');
+    const body = await readBody(req);
+    const hash = deviceTokenHashOf(body.deviceToken);
+    if (!hash) return sendJson(res, 200, { orders: [] });
+    const data = await loadData();
+    const mine = data.orders
+      .filter(o => o.deviceTokenHash && o.deviceTokenHash === hash)
+      .slice(0, 200)
+      .map(stripOrder);
+    return sendJson(res, 200, { orders: mine });
   }
 
   // 首次设置管理密码（仅未设置时允许）
@@ -557,7 +659,7 @@ async function handleApi(req, res, url) {
     if (!isAuthenticated(req, data0)) throw new HttpError(401, '请先登录商家后台');
 
     if (p === '/api/admin/orders' && method === 'GET') {
-      return sendJson(res, 200, { orders: data0.orders });
+      return sendJson(res, 200, { orders: data0.orders.map(stripOrder) });
     }
     if (p === '/api/admin/orders' && method === 'PUT') {
       const body = await readBody(req);
@@ -569,7 +671,7 @@ async function handleApi(req, res, url) {
         if (s && !seen.has(s.id)) { seen.add(s.id); clean.push(s); }
       }
       await transact(data => { data.orders = clean; });
-      return sendJson(res, 200, { ok: true, orders: clean });
+      return sendJson(res, 200, { ok: true, orders: clean.map(stripOrder) });
     }
     const orderMatch = p.match(/^\/api\/admin\/orders\/([^/]+)$/);
     if (orderMatch && method === 'PATCH') {
@@ -591,10 +693,11 @@ async function handleApi(req, res, url) {
         if (hasRemark) o.merchantRemark = cleanText(body.merchantRemark, 500);
         return o;
       });
-      return sendJson(res, 200, { ok: true, order: updated });
+      return sendJson(res, 200, { ok: true, order: stripOrder(updated) });
     }
     if (p === '/api/admin/customers' && method === 'GET') {
       const customers = aggregateCustomers(data0.orders, url.searchParams.get('q') || '');
+      for (const c of customers) c.orders = c.orders.map(stripOrder);
       return sendJson(res, 200, { customers });
     }
     // 商品分类管理：新增 / 重命名（同步产品）/ 删除（有产品时禁止）
@@ -681,9 +784,20 @@ async function handleApi(req, res, url) {
         const err = validateNewPassword(body.newPassword);
         if (err) throw new HttpError(400, err);
       }
-      const settings = await transact(data => {
+      // 企业微信 Webhook：不传=不修改，空字符串=清除，非空须为企业微信官方地址
+      const rawWebhook = body.settings && typeof body.settings === 'object'
+        ? body.settings.wecomWebhook : undefined;
+      let webhookUpdate; // undefined 不修改
+      if (rawWebhook !== undefined) {
+        if (rawWebhook === '') webhookUpdate = '';
+        else if (validWecomWebhook(rawWebhook)) webhookUpdate = rawWebhook.trim();
+        else throw new HttpError(400, '企业微信 Webhook 地址不正确，应以 https://qyapi.weixin.qq.com/ 开头');
+      }
+      const result = await transact(data => {
         const next = sanitizeSettings(body.settings, data.settings);
         if (!next.shopName) throw new HttpError(400, '店铺名称不能为空');
+        if (webhookUpdate !== undefined) next.wecomWebhook = webhookUpdate;
+        else next.wecomWebhook = (data.settings && data.settings.wecomWebhook) || '';
         data.settings = next;
         if (body.newPassword) {
           data.adminPassword = hashPassword(body.newPassword);
@@ -694,9 +808,31 @@ async function handleApi(req, res, url) {
             if (k !== curHash) delete data.sessions[k];
           }
         }
-        return publicSettings(data.settings);
+        return {
+          settings: publicSettings(data.settings),
+          wecomWebhookSet: !!data.settings.wecomWebhook
+        };
       });
-      return sendJson(res, 200, { ok: true, settings });
+      return sendJson(res, 200, Object.assign({ ok: true }, result));
+    }
+    if (p === '/api/admin/wecom-test' && method === 'POST') {
+      const body = await readBody(req);
+      let webhook = (data0.settings && data0.settings.wecomWebhook) || '';
+      if (body.wecomWebhook) {
+        if (!validWecomWebhook(body.wecomWebhook)) {
+          throw new HttpError(400, '企业微信 Webhook 地址不正确，应以 https://qyapi.weixin.qq.com/ 开头');
+        }
+        webhook = body.wecomWebhook.trim();
+      }
+      if (!webhook) throw new HttpError(400, '尚未设置企业微信 Webhook，请先填写并保存');
+      try {
+        await sendWecomMessage(webhook,
+          '## 🔔 测试提醒\n> 这是温控表下单系统的测试消息，收到说明企业微信提醒配置成功。\n' +
+          '> 发送时间：' + fmtDateTime(Date.now()) + '\n[点击进入商家后台](' + ADMIN_URL + ')');
+      } catch (e) {
+        throw new HttpError(502, '测试提醒发送失败：' + e.message);
+      }
+      return sendJson(res, 200, { ok: true });
     }
     if (p === '/api/admin/import' && method === 'POST') {
       const body = await readBody(req);

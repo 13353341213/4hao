@@ -1,6 +1,7 @@
 'use strict';
 /* 端到端测试：启动服务器（临时 JSON 数据文件），跑完整业务流程。 */
 const { spawn } = require('child_process');
+const http = require('http');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -28,7 +29,23 @@ async function req(method, p, body, cookie) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 (async () => {
-  const env = Object.assign({}, process.env, { PORT: String(PORT), DATA_FILE: dataFile });
+  // 本地 mock 企业微信机器人（不真发）
+  const wecomMsgs = [];
+  const mock = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', d => { body += d; });
+    req.on('end', () => {
+      try { wecomMsgs.push(JSON.parse(body)); } catch (e) { wecomMsgs.push({ raw: body }); }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ errcode: 0, errmsg: 'ok' }));
+    });
+  });
+  await new Promise(r => mock.listen(0, '127.0.0.1', r));
+  const mockPrefix = 'http://127.0.0.1:' + mock.address().port + '/';
+  const mockWebhook = mockPrefix + 'cgi-bin/webhook/send?key=testkey123';
+  const env = Object.assign({}, process.env, {
+    PORT: String(PORT), DATA_FILE: dataFile, WECOM_WEBHOOK_ALLOW_PREFIX: mockPrefix
+  });
   delete env.DATABASE_URL;
   const child = spawn('node', ['server.js'], { cwd: path.join(__dirname, '..'), env });
   let log = '';
@@ -44,7 +61,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     // 首页
     let r = await req('GET', '/');
     check('首页可打开', r.status === 200 && r.text.includes('温控表自助下单系统'));
-    check('首页为后端版', r.text.includes('2026.12.18-backend-3'));
+    check('首页为后端版', r.text.includes('2026.12.18-backend-4'));
+    check('首页含底部导航与我的订单', r.text.includes('bottom-nav') && r.text.includes('我的订单'));
 
     // 产品接口 / bootstrap
     r = await req('GET', '/api/bootstrap');
@@ -67,6 +85,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     check('未登录新增分类被拒 401', r.status === 401);
     r = await req('GET', '/api/admin/customers');
     check('未登录查客户被拒 401', r.status === 401);
+    r = await req('POST', '/api/admin/wecom-test', {});
+    check('未登录测试提醒被拒 401', r.status === 401);
 
     // 首次设密
     r = await req('POST', '/api/admin/setup', { password: 'short' });
@@ -248,6 +268,99 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     check('旧备份导入后分类仍完整', r.json.categories.includes('调压表') &&
       r.json.categories.includes('配件'), r.json.categories);
 
+
+    // ===== 需求一：内联改价 / 删除已上架商品（模拟前端整表保存） =====
+    r = await req('PUT', '/api/admin/products', { products: [
+      { id: 'p1787215815283', name: '吹瓶机调压表', category: '调压表', price: 123.45,
+        description: '', spec: '二线 48×48', image: '' },
+      { id: 'p-del', name: '待删除商品', category: '温控表', price: 10,
+        description: '', spec: '', image: '' }
+    ] }, cookie);
+    check('改价保存成功', r.status === 200 && r.json.products[0].price === 123.45, r.json);
+    r = await req('GET', '/api/bootstrap');
+    check('客户页立即看到新价格', r.json.products[0].price === 123.45);
+    r = await req('PUT', '/api/admin/products', { products: [
+      { id: 'p1787215815283', name: '吹瓶机调压表', category: '调压表', price: 123.45,
+        description: '', spec: '二线 48×48', image: '' }
+    ] }, cookie);
+    check('删除已上架商品成功', r.status === 200 && r.json.products.length === 1);
+    r = await req('GET', '/api/bootstrap');
+    check('客户页不再显示已删商品', !r.json.products.some(p => p.id === 'p-del'));
+    r = await req('GET', '/api/admin/orders', null, cookie);
+    check('删商品不影响已有订单快照', r.json.orders[0].items[0].name === '吹瓶机调压表');
+
+    // ===== 需求三：企业微信 Webhook 设置 / 校验 / 不回显 / 测试提醒 =====
+    r = await req('PUT', '/api/admin/settings', { settings: {
+      shopName: '浙江新灵电气有限公司', wecomWebhook: 'https://evil.example.com/hook'
+    } }, cookie);
+    check('非企业微信 Webhook 被拦截 400', r.status === 400, r.json);
+    r = await req('PUT', '/api/admin/settings', { settings: {
+      shopName: '浙江新灵电气有限公司', wecomWebhook: mockWebhook
+    } }, cookie);
+    check('保存 Webhook 成功且只返回已设置状态', r.status === 200 &&
+      r.json.wecomWebhookSet === true && !('wecomWebhook' in r.json.settings), r.json);
+    r = await req('GET', '/api/bootstrap', null, cookie);
+    check('登录后 bootstrap 显示已设置且不回显地址', r.json.admin.wecomWebhookSet === true &&
+      !r.text.includes('testkey123'));
+    r = await req('GET', '/api/bootstrap');
+    check('未登录 bootstrap 不泄露 Webhook 状态与地址',
+      r.json.admin.wecomWebhookSet === false && !r.text.includes('testkey123'));
+    const msgsBefore = wecomMsgs.length;
+    r = await req('POST', '/api/admin/wecom-test', {}, cookie);
+    check('发送测试提醒成功', r.status === 200, r.json);
+    check('mock 收到测试提醒', wecomMsgs.length === msgsBefore + 1 &&
+      wecomMsgs[wecomMsgs.length - 1].msgtype === 'markdown' &&
+      wecomMsgs[wecomMsgs.length - 1].markdown.content.includes('测试提醒'),
+      wecomMsgs[wecomMsgs.length - 1]);
+
+    // ===== 需求四：设备令牌「我的订单」隔离 + 下单触发企业微信提醒 =====
+    const tokenA = 'device-token-aaaa-1111';
+    const tokenB = 'device-token-bbbb-2222';
+    r = await req('POST', '/api/orders', {
+      items: [{ id: 'p1787215815283', qty: 2 }], receiver: '王五', company: '令牌测试公司',
+      phone: '13700137000', address: '上海市浦东新区测试路3号',
+      orderRemark: '请尽快发货', deviceToken: tokenA
+    });
+    check('带设备令牌下单成功', r.status === 201, r.json);
+    check('下单响应不含令牌哈希', !('deviceTokenHash' in r.json.order));
+    const tokenOrderId = r.json.order.id;
+    for (let i = 0; i < 30 && wecomMsgs.length < msgsBefore + 2; i++) await sleep(100);
+    const notify = wecomMsgs[wecomMsgs.length - 1];
+    check('下单触发企业微信新订单提醒', !!notify && notify.msgtype === 'markdown' &&
+      notify.markdown.content.includes('新订单提醒') &&
+      notify.markdown.content.includes(tokenOrderId) &&
+      notify.markdown.content.includes('令牌测试公司') &&
+      notify.markdown.content.includes('吹瓶机调压表') &&
+      notify.markdown.content.includes('246.90'), notify);
+    r = await req('POST', '/api/my-orders', { deviceToken: tokenA });
+    check('A 设备能看到自己的订单', r.status === 200 && r.json.orders.length === 1 &&
+      r.json.orders[0].id === tokenOrderId &&
+      r.json.orders[0].items[0].name === '吹瓶机调压表' &&
+      r.json.orders[0].items[0].qty === 2, r.json);
+    check('旧订单（无令牌）不出现在我的订单', !r.json.orders.some(o => o.id === orderId));
+    r = await req('POST', '/api/my-orders', { deviceToken: tokenB });
+    check('B 设备看不到 A 的订单', r.status === 200 && r.json.orders.length === 0, r.json);
+    r = await req('POST', '/api/my-orders', {});
+    check('无令牌查不到订单', r.status === 200 && r.json.orders.length === 0);
+    r = await req('POST', '/api/my-orders', { deviceToken: '13800138000' });
+    check('仅凭手机号查不到订单', r.status === 200 && r.json.orders.length === 0);
+
+    // 清除 Webhook 后下单不再提醒
+    r = await req('PUT', '/api/admin/settings', { settings: {
+      shopName: '浙江新灵电气有限公司', wecomWebhook: ''
+    } }, cookie);
+    check('清除 Webhook 成功', r.status === 200 && r.json.wecomWebhookSet === false, r.json);
+    const msgsAfterClear = wecomMsgs.length;
+    r = await req('POST', '/api/orders', {
+      items: [{ id: 'p1787215815283', qty: 1 }], receiver: '赵六',
+      phone: '13600136000', address: '广州市天河区测试路4号', deviceToken: tokenB
+    });
+    check('清除后下单仍成功', r.status === 201, r.json);
+    await sleep(400);
+    check('清除 Webhook 后不再发送提醒', wecomMsgs.length === msgsAfterClear);
+    r = await req('POST', '/api/admin/wecom-test', {}, cookie);
+    check('未设置时测试提醒被拒 400', r.status === 400, r.json);
+
     // 登出后被拒
     r = await req('POST', '/api/admin/logout', {}, cookie2);
     check('登出成功', r.status === 200);
@@ -265,6 +378,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     check('数据文件含订单', saved.includes(orderId));
   } finally {
     child.kill();
+    mock.close();
     try { fs.unlinkSync(dataFile); } catch (e) {}
   }
   console.log('\n结果: ' + passed + ' 通过, ' + failed + ' 失败');
