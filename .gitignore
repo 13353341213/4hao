@@ -1,0 +1,7 @@
+# 数据备份与定制版文件可能含收款信息、订单个人信息和密码哈希，不要提交到仓库
+数据备份_*.json
+*-下单系统-定制版.html
+订单_*.txt
+*.muse-github-snapshot-sync.json
+*.muse-github-snapshot-sync.json.tmp-*
+.DS_Store
