@@ -1,0 +1,177 @@
+'use strict';
+/* 端到端测试：启动服务器（临时 JSON 数据文件），跑完整业务流程。 */
+const { spawn } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const PORT = 3100 + Math.floor(Math.random() * 500);
+const BASE = 'http://127.0.0.1:' + PORT;
+const dataFile = path.join(os.tmpdir(), '4hao-test-' + Date.now() + '.json');
+let passed = 0, failed = 0;
+function check(name, cond, extra) {
+  if (cond) { passed++; console.log('  ✓', name); }
+  else { failed++; console.log('  ✗', name, extra ? JSON.stringify(extra) : ''); }
+}
+async function req(method, p, body, cookie) {
+  const res = await fetch(BASE + p, {
+    method,
+    headers: Object.assign({ 'Content-Type': 'application/json' },
+      cookie ? { Cookie: cookie } : {}),
+    body: body != null ? JSON.stringify(body) : undefined
+  });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch (e) { /* html */ }
+  return { status: res.status, json, text, setCookie: res.headers.get('set-cookie') };
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+(async () => {
+  const env = Object.assign({}, process.env, { PORT: String(PORT), DATA_FILE: dataFile });
+  delete env.DATABASE_URL;
+  const child = spawn('node', ['server.js'], { cwd: path.join(__dirname, '..'), env });
+  let log = '';
+  child.stdout.on('data', d => { log += d; });
+  child.stderr.on('data', d => { log += d; });
+  try {
+    for (let i = 0; i < 50; i++) {
+      try { const r = await req('GET', '/api/health'); if (r.status === 200) break; } catch (e) {}
+      await sleep(100);
+    }
+    console.log('server log:', log.trim().split('\n').join(' | '));
+
+    // 首页
+    let r = await req('GET', '/');
+    check('首页可打开', r.status === 200 && r.text.includes('温控表自助下单系统'));
+    check('首页为后端版', r.text.includes('backend-1'));
+
+    // 产品接口 / bootstrap
+    r = await req('GET', '/api/bootstrap');
+    check('bootstrap 返回种子产品', r.status === 200 && r.json.products.length === 1 &&
+      r.json.products[0].name === '吹瓶机调压表');
+    check('bootstrap 返回店铺设置', r.json.settings.shopName === '浙江新灵电气有限公司');
+    check('初始未设密码', r.json.admin.passwordSet === false && r.json.admin.authenticated === false);
+    check('设置不含密码字段', !('adminPasswordHash' in r.json.settings));
+
+    // 未登录访问管理员接口被拒
+    r = await req('GET', '/api/admin/orders');
+    check('未登录查单被拒 401', r.status === 401);
+    r = await req('PUT', '/api/admin/products', { products: [] });
+    check('未登录改产品被拒 401', r.status === 401);
+
+    // 首次设密
+    r = await req('POST', '/api/admin/setup', { password: 'short' });
+    check('弱密码被拒', r.status === 400);
+    r = await req('POST', '/api/admin/setup', { password: 'Test1234' });
+    check('首次设密成功', r.status === 200, r.json);
+    check('下发 HttpOnly 会话 cookie', !!r.setCookie && /HttpOnly/i.test(r.setCookie) &&
+      /SameSite=Lax/i.test(r.setCookie));
+    const cookie = r.setCookie.split(';')[0];
+    r = await req('POST', '/api/admin/setup', { password: 'Other1234' });
+    check('重复设密被拒 409', r.status === 409);
+
+    // 登录
+    r = await req('POST', '/api/admin/login', { password: 'Wrong1234' });
+    check('错误密码登录被拒 401', r.status === 401);
+    r = await req('POST', '/api/admin/login', { password: 'Test1234' });
+    check('正确密码登录成功', r.status === 200 && !!r.setCookie);
+    const cookie2 = r.setCookie.split(';')[0];
+
+    // 篡改价格下单：前端传 price=0.01，服务器按产品价 ¥1 重算
+    r = await req('POST', '/api/orders', {
+      items: [{ id: 'p1787215815283', qty: 3, price: 0.01, name: '假名', remark: '测试' }],
+      receiver: '张三', company: '测试公司', phone: '13800138000',
+      address: '浙江省杭州市测试路1号', orderRemark: ''
+    });
+    check('下单成功 201', r.status === 201, r.json);
+    check('金额按服务器价格重算为 ¥3', r.json.order.totalAmount === 3 &&
+      r.json.order.items[0].price === 1 && r.json.order.items[0].name === '吹瓶机调压表',
+      r.json.order);
+    const orderId = r.json.order.id;
+
+    // 校验拦截
+    r = await req('POST', '/api/orders', {
+      items: [{ id: 'p1787215815283', qty: 1 }], receiver: '张三',
+      phone: '12345', address: '浙江省杭州市测试路1号'
+    });
+    check('错误手机号被拒', r.status === 400);
+    r = await req('POST', '/api/orders', {
+      items: [{ id: 'p1787215815283', qty: 1000 }], receiver: '张三',
+      phone: '13800138000', address: '浙江省杭州市测试路1号'
+    });
+    check('数量超上限被拒', r.status === 400);
+    r = await req('POST', '/api/orders', {
+      items: [{ id: '不存在', qty: 1 }], receiver: '张三',
+      phone: '13800138000', address: '浙江省杭州市测试路1号'
+    });
+    check('不存在商品被拒', r.status === 400);
+
+    // 后台查单（跨会话 cookie2）
+    r = await req('GET', '/api/admin/orders', null, cookie2);
+    check('后台可查到订单', r.status === 200 && r.json.orders.length === 1 &&
+      r.json.orders[0].id === orderId);
+
+    // 改订单状态
+    r = await req('PATCH', '/api/admin/orders/' + orderId, { status: 'paid' }, cookie);
+    check('改状态为已付款', r.status === 200 && r.json.order.status === 'paid');
+    r = await req('PATCH', '/api/admin/orders/' + orderId, { status: 'bogus' }, cookie);
+    check('非法状态被拒', r.status === 400);
+
+    // 改产品后重新读取（模拟客户刷新）
+    const newProducts = [{
+      id: 'p1787215815283', name: '吹瓶机调压表', category: '调压表', price: 88.5,
+      description: '新描述', spec: '二线 48×48', image: ''
+    }, {
+      id: 'p2', name: '温控表X', category: '温控表', price: 199, description: '', spec: '', image: ''
+    }];
+    r = await req('PUT', '/api/admin/products', { products: newProducts }, cookie);
+    check('后台改产品成功', r.status === 200);
+    r = await req('GET', '/api/bootstrap');
+    check('客户重新读取到新价格/新产品', r.json.products.length === 2 &&
+      r.json.products[0].price === 88.5);
+
+    // 改设置后重新读取
+    r = await req('PUT', '/api/admin/settings',
+      { settings: { shopName: '浙江新灵电气有限公司', contactPhone: '13353341213', payNotice: '新说明' } },
+      cookie);
+    check('后台改设置成功', r.status === 200 && r.json.settings.payNotice === '新说明');
+    r = await req('GET', '/api/bootstrap');
+    check('客户重新读取到新设置', r.json.settings.payNotice === '新说明');
+
+    // 改价后下单按新价
+    r = await req('POST', '/api/orders', {
+      items: [{ id: 'p2', qty: 2 }], receiver: '李四',
+      phone: '13900139000', address: '浙江省宁波市测试街2号'
+    });
+    check('新产品下单金额 ¥398', r.status === 201 && r.json.order.totalAmount === 398, r.json);
+    const orderId2 = r.json.order.id;
+
+    // 删除订单
+    r = await req('DELETE', '/api/admin/orders/' + orderId2, null, cookie);
+    check('删除订单成功', r.status === 200);
+    r = await req('GET', '/api/admin/orders', null, cookie);
+    check('删除后剩 1 单', r.json.orders.length === 1);
+
+    // 登出后被拒
+    r = await req('POST', '/api/admin/logout', {}, cookie2);
+    check('登出成功', r.status === 200);
+    r = await req('GET', '/api/admin/orders', null, cookie2);
+    check('登出后会话失效 401', r.status === 401);
+
+    // 登录限流：连错 5 次锁定
+    for (let i = 0; i < 5; i++) await req('POST', '/api/admin/login', { password: 'Wrong1234' });
+    r = await req('POST', '/api/admin/login', { password: 'Test1234' });
+    check('连续输错后锁定 429', r.status === 429, r.json);
+
+    // 数据落盘检查：密码为 scrypt 哈希，无明文
+    const saved = fs.readFileSync(dataFile, 'utf8');
+    check('数据文件无明文密码', !saved.includes('Test1234'));
+    check('数据文件含订单', saved.includes(orderId));
+  } finally {
+    child.kill();
+    try { fs.unlinkSync(dataFile); } catch (e) {}
+  }
+  console.log('\n结果: ' + passed + ' 通过, ' + failed + ' 失败');
+  process.exit(failed ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
