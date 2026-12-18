@@ -44,7 +44,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     // 首页
     let r = await req('GET', '/');
     check('首页可打开', r.status === 200 && r.text.includes('温控表自助下单系统'));
-    check('首页为后端版', r.text.includes('backend-1'));
+    check('首页为后端版', r.text.includes('2026.12.18-backend-2'));
 
     // 产品接口 / bootstrap
     r = await req('GET', '/api/bootstrap');
@@ -53,12 +53,20 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     check('bootstrap 返回店铺设置', r.json.settings.shopName === '浙江新灵电气有限公司');
     check('初始未设密码', r.json.admin.passwordSet === false && r.json.admin.authenticated === false);
     check('设置不含密码字段', !('adminPasswordHash' in r.json.settings));
+    check('bootstrap 返回种子分类', JSON.stringify(r.json.categories) ===
+      JSON.stringify(['温控表', '调压表', '模块']), r.json.categories);
 
     // 未登录访问管理员接口被拒
     r = await req('GET', '/api/admin/orders');
     check('未登录查单被拒 401', r.status === 401);
     r = await req('PUT', '/api/admin/products', { products: [] });
     check('未登录改产品被拒 401', r.status === 401);
+    r = await req('PATCH', '/api/admin/orders/TC1', { merchantRemark: 'x' });
+    check('未登录改商家备注被拒 401', r.status === 401);
+    r = await req('POST', '/api/admin/categories', { name: '配件' });
+    check('未登录新增分类被拒 401', r.status === 401);
+    r = await req('GET', '/api/admin/customers');
+    check('未登录查客户被拒 401', r.status === 401);
 
     // 首次设密
     r = await req('POST', '/api/admin/setup', { password: 'short' });
@@ -118,6 +126,39 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     r = await req('PATCH', '/api/admin/orders/' + orderId, { status: 'bogus' }, cookie);
     check('非法状态被拒', r.status === 400);
 
+    // 商家备注：保存、读取、清空、空更新拦截
+    r = await req('PATCH', '/api/admin/orders/' + orderId,
+      { merchantRemark: '已电话确认，周五发货' }, cookie);
+    check('商家备注保存成功', r.status === 200 &&
+      r.json.order.merchantRemark === '已电话确认，周五发货', r.json);
+    r = await req('GET', '/api/admin/orders', null, cookie);
+    check('商家备注可重新读取', r.json.orders[0].merchantRemark === '已电话确认，周五发货');
+    r = await req('PATCH', '/api/admin/orders/' + orderId, {}, cookie);
+    check('空更新被拒 400', r.status === 400);
+
+    // 商品分类：新增 / 重复 / 空名 / 重命名同步产品 / 删除拦截 / 删除空分类
+    r = await req('POST', '/api/admin/categories', { name: '配件' }, cookie);
+    check('新增分类成功', r.status === 201 && r.json.categories.includes('配件'), r.json);
+    r = await req('POST', '/api/admin/categories', { name: '配件' }, cookie);
+    check('重复分类被拒 409', r.status === 409);
+    r = await req('POST', '/api/admin/categories', { name: '  ' }, cookie);
+    check('空分类名被拒 400', r.status === 400);
+    r = await req('GET', '/api/bootstrap');
+    check('bootstrap 返回新增分类且顺序在末尾',
+      r.json.categories[r.json.categories.length - 1] === '配件', r.json.categories);
+    r = await req('PATCH', '/api/admin/categories/' + encodeURIComponent('调压表'),
+      { name: '调压表类' }, cookie);
+    check('重命名分类成功', r.status === 200 && r.json.categories.includes('调压表类'), r.json);
+    check('重命名同步产品分类', r.json.products[0].category === '调压表类', r.json.products);
+    r = await req('PATCH', '/api/admin/categories/' + encodeURIComponent('调压表类'),
+      { name: '调压表' }, cookie);
+    check('分类改回原名', r.status === 200 && r.json.products[0].category === '调压表');
+    r = await req('DELETE', '/api/admin/categories/' + encodeURIComponent('调压表'), null, cookie);
+    check('删除有产品的分类被拦截 409', r.status === 409 &&
+      /产品/.test(r.json.error || ''), r.json);
+    r = await req('DELETE', '/api/admin/categories/' + encodeURIComponent('配件'), null, cookie);
+    check('删除空分类成功', r.status === 200 && !r.json.categories.includes('配件'));
+
     // 改产品后重新读取（模拟客户刷新）
     const newProducts = [{
       id: 'p1787215815283', name: '吹瓶机调压表', category: '调压表', price: 88.5,
@@ -147,11 +188,65 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     check('新产品下单金额 ¥398', r.status === 201 && r.json.order.totalAmount === 398, r.json);
     const orderId2 = r.json.order.id;
 
+    // 同一手机号再次下单（公司名称更新），用于客户聚合
+    r = await req('POST', '/api/orders', {
+      items: [{ id: 'p2', qty: 1 }], receiver: '张三', company: '测试公司新址',
+      phone: '13800138000', address: '浙江省杭州市新址路9号', orderRemark: '加急'
+    });
+    check('老客户再次下单成功', r.status === 201, r.json);
+
+    // 我的客户：按手机号聚合 + 搜索
+    r = await req('GET', '/api/admin/customers', null, cookie);
+    const cust = (r.json.customers || []).find(c => c.phone === '13800138000');
+    check('客户按手机号聚合', r.status === 200 && !!cust && cust.orderCount === 2, r.json);
+    check('客户显示最新公司/地址', cust.company === '测试公司新址' &&
+      cust.address === '浙江省杭州市新址路9号', cust);
+    check('客户累计金额 ¥202', cust.totalAmount === 202, cust);
+    check('客户下单记录含备注与产品', cust.orders[0].orderRemark === '加急' &&
+      cust.orders[0].items[0].name === '温控表X' && cust.orders[0].items[0].qty === 1, cust.orders[0]);
+    r = await req('GET', '/api/admin/customers?q=' + encodeURIComponent('测试公司新址'), null, cookie);
+    check('按公司名称搜索客户', r.json.customers.length === 1 &&
+      r.json.customers[0].phone === '13800138000', r.json);
+    r = await req('GET', '/api/admin/customers?q=13900139000', null, cookie);
+    check('按手机号搜索客户', r.json.customers.length === 1 &&
+      r.json.customers[0].receiver === '李四', r.json);
+    r = await req('GET', '/api/admin/customers?q=' + encodeURIComponent('不存在的公司xyz'), null, cookie);
+    check('搜索无结果为空', r.json.customers.length === 0);
+
     // 删除订单
     r = await req('DELETE', '/api/admin/orders/' + orderId2, null, cookie);
     check('删除订单成功', r.status === 200);
     r = await req('GET', '/api/admin/orders', null, cookie);
-    check('删除后剩 1 单', r.json.orders.length === 1);
+    check('删除后剩 2 单', r.json.orders.length === 2);
+
+    // 导入兼容：新备份含 categories/merchantRemark；旧备份无此二字段不报错
+    const importOrder = {
+      id: orderId, createdAt: Date.now(), status: 'paid',
+      items: [{ id: 'p1787215815283', name: '吹瓶机调压表', price: 1, qty: 3,
+                spec: '二线 48×48', category: '调压表', image: '', remark: '' }],
+      receiver: '张三', company: '测试公司', phone: '13800138000',
+      address: '浙江省杭州市测试路1号', orderRemark: '', merchantRemark: '导入的商家备注'
+    };
+    r = await req('POST', '/api/admin/import', {
+      categories: ['温控表', '调压表', '模块', '配件'], orders: [importOrder]
+    }, cookie);
+    check('导入含分类与商家备注的备份', r.status === 200 &&
+      r.json.categories.includes('配件'), r.json);
+    r = await req('GET', '/api/admin/orders', null, cookie);
+    check('导入后商家备注保留', r.json.orders[0].merchantRemark === '导入的商家备注');
+    const oldOrder = Object.assign({}, importOrder);
+    delete oldOrder.merchantRemark;
+    r = await req('POST', '/api/admin/import', {
+      products: [{ id: 'p1787215815283', name: '吹瓶机调压表', category: '调压表',
+                   price: 1, description: '', spec: '二线 48×48', image: '' }],
+      settings: { shopName: '浙江新灵电气有限公司' }, orders: [oldOrder]
+    }, cookie);
+    check('导入旧版备份不报错', r.status === 200, r.json);
+    r = await req('GET', '/api/admin/orders', null, cookie);
+    check('旧订单商家备注缺省为空', r.json.orders[0].merchantRemark === '');
+    r = await req('GET', '/api/bootstrap');
+    check('旧备份导入后分类仍完整', r.json.categories.includes('调压表') &&
+      r.json.categories.includes('配件'), r.json.categories);
 
     // 登出后被拒
     r = await req('POST', '/api/admin/logout', {}, cookie2);

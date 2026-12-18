@@ -24,6 +24,9 @@ const MAX_QTY = 999;
 const MAX_PRICE = 10000000;
 const MAX_ITEMS = 200;
 const MAX_PRODUCTS = 2000;
+const MAX_CATEGORIES = 50;
+const MAX_CATEGORY_LEN = 30;
+const SEED_CATEGORIES = ['温控表', '调压表', '模块'];
 
 /* ===== 种子数据（沿用现有业务数据） ===== */
 const SEED_PRODUCTS = [
@@ -55,6 +58,7 @@ const SETTINGS_KEYS = ['shopName', 'shopSubtitle', 'contactPhone', 'contactPerso
 function seedData() {
   return {
     products: JSON.parse(JSON.stringify(SEED_PRODUCTS)),
+    categories: SEED_CATEGORIES.slice(),
     settings: Object.assign({}, SEED_SETTINGS),
     orders: [],
     adminPassword: null, // { salt, hash } scrypt
@@ -101,6 +105,75 @@ function sanitizeProducts(list) {
   }
   return out;
 }
+function sanitizeCategories(list) {
+  // 严格校验：用于管理员接口/导入。返回清洗后的数组，非法返回 null。
+  if (!Array.isArray(list) || list.length > MAX_CATEGORIES) return null;
+  const seen = new Set(); const out = [];
+  for (const c of list) {
+    const name = cleanText(c, MAX_CATEGORY_LEN);
+    if (!name || String(c).trim().length > MAX_CATEGORY_LEN) return null;
+    if (seen.has(name)) return null;
+    seen.add(name); out.push(name);
+  }
+  return out;
+}
+function deriveCategories(products, existing) {
+  // 迁移/兜底：保留已有顺序，补齐产品中出现但不在列表里的分类；
+  // 完全没有分类数据时用种子分类打底。
+  let cats = sanitizeCategories(existing);
+  if (!cats || !cats.length) cats = SEED_CATEGORIES.slice();
+  for (const prod of products || []) {
+    const c = cleanText(prod && prod.category, MAX_CATEGORY_LEN);
+    if (c && !cats.includes(c) && cats.length < MAX_CATEGORIES) cats.push(c);
+  }
+  return cats;
+}
+function normalizeData(data) {
+  // 兼容旧数据：补齐 categories、订单 merchantRemark 等新字段。
+  if (!data || typeof data !== 'object') return seedData();
+  const seed = seedData();
+  if (!Array.isArray(data.products)) data.products = seed.products;
+  if (!data.settings || typeof data.settings !== 'object') data.settings = seed.settings;
+  if (!Array.isArray(data.orders)) data.orders = [];
+  if (!data.sessions || typeof data.sessions !== 'object') data.sessions = {};
+  if (data.adminPassword === undefined) data.adminPassword = null;
+  data.categories = deriveCategories(data.products, data.categories);
+  for (const o of data.orders) {
+    if (o && typeof o === 'object' && o.merchantRemark == null) o.merchantRemark = '';
+  }
+  return data;
+}
+function aggregateCustomers(orders, query) {
+  // 按手机号聚合客户；公司/联系人/地址取最近一次非空值。
+  const byPhone = new Map();
+  const sorted = (orders || []).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  for (const o of sorted) {
+    const phone = cleanText(o.phone, 30);
+    if (!phone) continue;
+    let c = byPhone.get(phone);
+    if (!c) {
+      c = { phone, company: '', receiver: '', address: '', orderCount: 0,
+            totalAmount: 0, lastOrderAt: o.createdAt || 0, orders: [] };
+      byPhone.set(phone, c);
+    }
+    if (!c.company && o.company) c.company = o.company;
+    if (!c.receiver && o.receiver) c.receiver = o.receiver;
+    if (!c.address && o.address) c.address = o.address;
+    c.orderCount += 1;
+    if (o.status !== 'cancelled') c.totalAmount += Number(o.totalAmount) || 0;
+    if ((o.createdAt || 0) > c.lastOrderAt) c.lastOrderAt = o.createdAt || 0;
+    c.orders.push(o);
+  }
+  let list = Array.from(byPhone.values());
+  for (const c of list) c.totalAmount = Math.round(c.totalAmount * 100) / 100;
+  const q = cleanText(query, 100).toLowerCase();
+  if (q) {
+    list = list.filter(c => [c.company, c.receiver, c.phone, c.address]
+      .some(v => String(v || '').toLowerCase().includes(q)));
+  }
+  list.sort((a, b) => b.lastOrderAt - a.lastOrderAt);
+  return list;
+}
 function sanitizeSettings(input, base) {
   const out = Object.assign({}, base || SEED_SETTINGS);
   if (!input || typeof input !== 'object') return out;
@@ -139,7 +212,8 @@ function sanitizeStoredOrder(o) {
     totalQty,
     receiver: cleanText(o.receiver, 50), company: cleanText(o.company, 100),
     phone: cleanText(o.phone, 30), address: cleanText(o.address, 300),
-    orderRemark: cleanText(o.orderRemark, 500)
+    orderRemark: cleanText(o.orderRemark, 500),
+    merchantRemark: cleanText(o.merchantRemark, 500)
   };
 }
 function validateNewPassword(pwd) {
@@ -212,9 +286,8 @@ async function initStore() {
       fileData = seedData();
       persistFile();
     }
-    // 补齐缺失字段
-    const seed = seedData();
-    for (const k of Object.keys(seed)) if (fileData[k] == null) fileData[k] = seed[k];
+    // 补齐缺失字段（含 categories / merchantRemark 迁移）
+    fileData = normalizeData(fileData);
     console.log('[store] using local JSON file:', DATA_FILE);
   }
 }
@@ -227,9 +300,9 @@ function persistFile() {
 async function loadData() {
   if (pgPool) {
     const r = await pgPool.query('SELECT data FROM app_state WHERE id = 1');
-    return r.rows.length ? r.rows[0].data : seedData();
+    return normalizeData(r.rows.length ? r.rows[0].data : seedData());
   }
-  return fileData;
+  return normalizeData(fileData);
 }
 async function saveData(data) {
   if (pgPool) {
@@ -364,6 +437,7 @@ function publicSettings(settings) {
 function bootstrapPayload(req, data) {
   return {
     products: data.products,
+    categories: deriveCategories(data.products, data.categories),
     settings: publicSettings(data.settings),
     admin: {
       passwordSet: !!data.adminPassword,
@@ -430,7 +504,7 @@ async function handleApi(req, res, url) {
         items,
         totalAmount: Math.round(totalAmount * 100) / 100,
         totalQty,
-        receiver, company, phone, address, orderRemark
+        receiver, company, phone, address, orderRemark, merchantRemark: ''
       };
       data.orders.unshift(o);
       return o;
@@ -500,15 +574,86 @@ async function handleApi(req, res, url) {
     const orderMatch = p.match(/^\/api\/admin\/orders\/([^/]+)$/);
     if (orderMatch && method === 'PATCH') {
       const body = await readBody(req);
-      if (!ORDER_STATUSES.includes(body.status)) throw new HttpError(400, '订单状态不正确');
+      const hasStatus = body.status != null;
+      const hasRemark = body.merchantRemark != null;
+      if (!hasStatus && !hasRemark) throw new HttpError(400, '没有可更新的内容');
+      if (hasStatus && !ORDER_STATUSES.includes(body.status)) {
+        throw new HttpError(400, '订单状态不正确');
+      }
+      if (hasRemark && typeof body.merchantRemark !== 'string') {
+        throw new HttpError(400, '商家备注格式不正确');
+      }
       const id = decodeURIComponent(orderMatch[1]);
       const updated = await transact(data => {
         const o = data.orders.find(x => x.id === id);
         if (!o) throw new HttpError(404, '订单不存在');
-        o.status = body.status;
+        if (hasStatus) o.status = body.status;
+        if (hasRemark) o.merchantRemark = cleanText(body.merchantRemark, 500);
         return o;
       });
       return sendJson(res, 200, { ok: true, order: updated });
+    }
+    if (p === '/api/admin/customers' && method === 'GET') {
+      const customers = aggregateCustomers(data0.orders, url.searchParams.get('q') || '');
+      return sendJson(res, 200, { customers });
+    }
+    // 商品分类管理：新增 / 重命名（同步产品）/ 删除（有产品时禁止）
+    if (p === '/api/admin/categories' && method === 'POST') {
+      const body = await readBody(req);
+      const name = cleanText(body.name, MAX_CATEGORY_LEN);
+      if (!name || String(body.name || '').trim().length > MAX_CATEGORY_LEN) {
+        throw new HttpError(400, '分类名称不能为空且不超过 ' + MAX_CATEGORY_LEN + ' 个字');
+      }
+      const categories = await transact(data => {
+        data.categories = deriveCategories(data.products, data.categories);
+        if (data.categories.includes(name)) throw new HttpError(409, '该分类已存在');
+        if (data.categories.length >= MAX_CATEGORIES) {
+          throw new HttpError(400, '分类数量已达上限（' + MAX_CATEGORIES + ' 个）');
+        }
+        data.categories.push(name);
+        return data.categories;
+      });
+      return sendJson(res, 201, { ok: true, categories });
+    }
+    const catMatch = p.match(/^\/api\/admin\/categories\/([^/]+)$/);
+    if (catMatch && method === 'PATCH') {
+      const body = await readBody(req);
+      const oldName = decodeURIComponent(catMatch[1]);
+      const newName = cleanText(body.name, MAX_CATEGORY_LEN);
+      if (!newName || String(body.name || '').trim().length > MAX_CATEGORY_LEN) {
+        throw new HttpError(400, '分类名称不能为空且不超过 ' + MAX_CATEGORY_LEN + ' 个字');
+      }
+      const result = await transact(data => {
+        data.categories = deriveCategories(data.products, data.categories);
+        const idx = data.categories.indexOf(oldName);
+        if (idx < 0) throw new HttpError(404, '分类不存在');
+        if (newName !== oldName && data.categories.includes(newName)) {
+          throw new HttpError(409, '该分类已存在');
+        }
+        data.categories[idx] = newName;
+        for (const prod of data.products) {
+          if (prod.category === oldName) prod.category = newName;
+        }
+        return { categories: data.categories, products: data.products };
+      });
+      return sendJson(res, 200, Object.assign({ ok: true }, result));
+    }
+    if (catMatch && method === 'DELETE') {
+      const name = decodeURIComponent(catMatch[1]);
+      const categories = await transact(data => {
+        data.categories = deriveCategories(data.products, data.categories);
+        const idx = data.categories.indexOf(name);
+        if (idx < 0) throw new HttpError(404, '分类不存在');
+        const count = data.products.filter(prod => prod.category === name).length;
+        if (count > 0) {
+          throw new HttpError(409,
+            '该分类下还有 ' + count + ' 件产品，请先把产品移到其他分类再删除');
+        }
+        if (data.categories.length <= 1) throw new HttpError(400, '至少保留一个分类');
+        data.categories.splice(idx, 1);
+        return data.categories;
+      });
+      return sendJson(res, 200, { ok: true, categories });
     }
     if (orderMatch && method === 'DELETE') {
       const id = decodeURIComponent(orderMatch[1]);
@@ -523,8 +668,12 @@ async function handleApi(req, res, url) {
       const body = await readBody(req);
       const clean = sanitizeProducts(body.products);
       if (!clean) throw new HttpError(400, '产品数据格式不正确');
-      await transact(data => { data.products = clean; });
-      return sendJson(res, 200, { ok: true, products: clean });
+      const categories = await transact(data => {
+        data.products = clean;
+        data.categories = deriveCategories(clean, data.categories);
+        return data.categories;
+      });
+      return sendJson(res, 200, { ok: true, products: clean, categories });
     }
     if (p === '/api/admin/settings' && method === 'PUT') {
       const body = await readBody(req);
@@ -552,6 +701,11 @@ async function handleApi(req, res, url) {
     if (p === '/api/admin/import' && method === 'POST') {
       const body = await readBody(req);
       const result = await transact(data => {
+        if (body.categories != null) {
+          const cats = sanitizeCategories(body.categories);
+          if (!cats) throw new HttpError(400, '分类数据格式不正确');
+          if (cats.length) data.categories = cats;
+        }
         if (body.products != null) {
           const clean = sanitizeProducts(body.products);
           if (!clean) throw new HttpError(400, '产品数据格式不正确');
@@ -571,6 +725,7 @@ async function handleApi(req, res, url) {
           }
           data.orders = clean;
         }
+        data.categories = deriveCategories(data.products, data.categories);
         return bootstrapPayload(req, data);
       });
       return sendJson(res, 200, Object.assign({ ok: true }, result));
@@ -579,6 +734,7 @@ async function handleApi(req, res, url) {
       await transact(data => {
         const seed = seedData();
         data.products = seed.products;
+        data.categories = seed.categories;
         data.settings = seed.settings;
         data.orders = [];
         data.adminPassword = null;
