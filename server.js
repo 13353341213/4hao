@@ -180,9 +180,22 @@ let writeQueue = Promise.resolve();
 async function initStore() {
   if (DATABASE_URL) {
     const { Pool } = require('pg');
-    const ssl = /sslmode=require/i.test(DATABASE_URL) || process.env.PGSSL === '1'
-      ? { rejectUnauthorized: false } : undefined;
-    pgPool = new Pool({ connectionString: DATABASE_URL, ssl, max: 5 });
+    // Altare 等平台的 Postgres 使用自签名证书，且连接串里的 sslmode=require
+    // 会被 pg 按 verify-full 处理并覆盖 ssl 选项，导致 self-signed certificate 报错。
+    // 因此去掉连接串中的 sslmode 参数，改由 ssl 选项控制：远程数据库启用 TLS
+    // 但不校验自签名证书链（PGSSL=0 可关闭，本地数据库默认不启用）。
+    let connStr = DATABASE_URL;
+    let isLocal = false;
+    try {
+      const u = new URL(DATABASE_URL);
+      isLocal = ['localhost', '127.0.0.1', '::1'].includes(u.hostname);
+      u.searchParams.delete('sslmode');
+      u.searchParams.delete('uselibpqcompat');
+      connStr = u.toString();
+    } catch (e) { /* 非 URL 格式连接串保持原样 */ }
+    const ssl = process.env.PGSSL === '0' || (isLocal && process.env.PGSSL !== '1')
+      ? undefined : { rejectUnauthorized: false };
+    pgPool = new Pool({ connectionString: connStr, ssl, max: 5 });
     await pgPool.query(
       'CREATE TABLE IF NOT EXISTS app_state (id INTEGER PRIMARY KEY, data JSONB NOT NULL)');
     const r = await pgPool.query('SELECT data FROM app_state WHERE id = 1');
