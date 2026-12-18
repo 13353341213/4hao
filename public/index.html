@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="app-version" content="2026.12.18-backend-2" />
+  <meta name="app-version" content="2026.12.18-backend-3" />
   <meta name="description" content="温控表自助下单系统：客户扫码选购商品、提交订单，商家可在后台跨设备管理产品与订单。" />
   <meta name="theme-color" content="#ffffff" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
@@ -434,17 +434,33 @@
     .category-row-name { flex:1; min-width:120px; font-weight:600; font-size:14px; overflow-wrap:anywhere; }
     .category-row-count { font-size:12px; color:#5F6B7A; }
     .category-row input[type="text"] { flex:1; min-width:140px; min-height:48px; padding:10px 14px; border:1px solid var(--border); border-radius:14px; font-size:14px; background:#fff; color:var(--text); }
-    .customer-card { background:var(--surface); border-radius:var(--rounded-panel); padding:20px; margin-bottom:16px; }
-    .customer-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:10px; }
-    .customer-company { font-size:16px; font-weight:700; overflow-wrap:anywhere; }
-    .customer-stats { font-size:12px; color:#5F6B7A; line-height:1.8; text-align:right; }
-    .customer-orders { margin-top:16px; border-top:1px solid var(--border); padding-top:16px; display:flex; flex-direction:column; gap:16px; }
-    .customer-order { background:var(--bg); border-radius:18px; padding:16px; }
-    .customer-order-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; font-size:13px; }
+    /* 我的客户：简洁列表行，点击展开详情 */
+    .customer-list { background:#fff; border:1px solid var(--border); border-radius:var(--rounded-panel); overflow:hidden; box-shadow:var(--shadow-sm); }
+    .customer-item + .customer-item { border-top:1px solid #EEF0E8; }
+    .customer-row { display:flex; align-items:center; gap:14px; width:100%; min-height:72px; padding:14px 18px; background:none; border:0; cursor:pointer; text-align:left; font:inherit; color:var(--text); }
+    .customer-row:hover { background:var(--surface); }
+    .customer-item.expanded .customer-row { background:#FBFCF7; }
+    .customer-avatar { flex:0 0 44px; width:44px; height:44px; border-radius:50%; background:var(--accent-soft); color:var(--accent-text); display:flex; align-items:center; justify-content:center; font-size:17px; font-weight:700; }
+    .customer-row-main { flex:1; min-width:0; }
+    .customer-row-name { font-size:16px; font-weight:700; line-height:1.4; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .customer-row-sub { font-size:12px; color:var(--text-muted); margin-top:3px; line-height:1.5; overflow-wrap:anywhere; }
+    .customer-chevron { flex:0 0 auto; width:20px; height:20px; color:var(--text-muted); transition:transform .25s ease; }
+    .customer-item.expanded .customer-chevron { transform:rotate(180deg); }
+    .customer-detail { padding:2px 18px 22px 76px; animation:customerDetailIn .25s ease; }
+    @keyframes customerDetailIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+    .customer-info-box { background:var(--surface); border-radius:20px; padding:8px 16px; }
+    .customer-info-box .copy-btn { background:#fff; }
+    .customer-orders-title { font-weight:700; font-size:14px; margin:20px 0 12px; }
+    .customer-orders { display:flex; flex-direction:column; gap:12px; }
+    .customer-order { background:#fff; border:1px solid #EEF0E8; border-radius:20px; padding:16px; }
+    .customer-order-head { display:flex; justify-content:space-between; align-items:center; gap:8px 12px; flex-wrap:wrap; margin-bottom:12px; font-size:13px; }
+    .customer-order-date { font-weight:700; font-size:14px; }
+    .customer-order-id { font-family:monospace; color:var(--text-muted); font-size:12px; }
+    .customer-order-amount { color:var(--accent-text); font-weight:700; font-size:15px; }
     @media (max-width:560px) {
       .copy-row-label { flex-basis:56px; }
-      .customer-stats { text-align:left; }
-      .customer-card { padding:16px; }
+      .customer-row { padding:12px 14px; gap:12px; }
+      .customer-detail { padding:2px 14px 18px; }
     }
 
     /* ===== Settings ===== */
@@ -4186,7 +4202,7 @@ var qrcode = function() {
     oStatus: 'all',
     oSearch: '',
     cSearch: '',
-    expandedCustomer: '',
+    expandedCustomers: {},
     editingCategory: '',
     qrSize: 400,
   };
@@ -4896,24 +4912,32 @@ var qrcode = function() {
         '</div></div></div>';
       return html;
     }
+    html += '<div class="customer-list">';
     customers.forEach(function(c) {
-      var expanded = adminState.expandedCustomer === c.phone;
-      var regionId = 'customerOrders-' + c.phone.replace(/[^0-9A-Za-z]/g, '');
-      html += '<section class="customer-card" aria-label="客户 ' + esc(c.company || c.receiver || c.phone) + '">';
-      html += '<div class="customer-head"><div class="customer-company">' + esc(c.company || '未填写公司名称') + '</div>';
-      html += '<div class="customer-stats">下单 ' + c.orderCount + ' 次 · 累计 ' + fmtPrice(c.totalAmount) + '（不含已取消）<br>最近下单 ' + fmtDate(c.lastOrderAt) + '</div></div>';
-      html += customerInfoHtml(c);
-      html += '<button type="button" class="admin-btn secondary" data-customer-toggle="' + esc(c.phone) +
-        '" aria-expanded="' + expanded + '" aria-controls="' + regionId + '" style="margin-top:12px">' +
-        (expanded ? '收起下单记录' : '查看下单记录（' + c.orderCount + ' 单）') + '</button>';
+      var expanded = !!adminState.expandedCustomers[c.phone];
+      var displayName = c.company || c.receiver || c.phone;
+      var regionId = 'customerDetail-' + c.phone.replace(/[^0-9A-Za-z]/g, '');
+      html += '<section class="customer-item' + (expanded ? ' expanded' : '') + '" aria-label="客户 ' + esc(displayName) + '">';
+      html += '<button type="button" class="customer-row" data-customer-toggle="' + esc(c.phone) +
+        '" aria-expanded="' + expanded + '" aria-controls="' + regionId + '">';
+      html += '<span class="customer-avatar" aria-hidden="true">' + esc(displayName.charAt(0)) + '</span>';
+      html += '<span class="customer-row-main"><span class="customer-row-name">' + esc(displayName) + '</span>';
+      html += '<span class="customer-row-sub" style="display:block">下单 ' + c.orderCount + ' 次 · 累计 ' +
+        fmtPrice(c.totalAmount) + ' · 最近 ' + fmtDate(c.lastOrderAt).slice(0, 10) + '</span></span>';
+      html += '<svg class="customer-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+      html += '</button>';
       if (expanded) {
-        html += '<div class="customer-orders" id="' + regionId + '">';
+        html += '<div class="customer-detail" id="' + regionId + '">';
+        html += '<div class="customer-info-box">' + customerInfoHtml(c) + '</div>';
+        html += '<div class="customer-orders-title">下单记录（共 ' + c.orderCount + ' 单，累计 ' +
+          fmtPrice(c.totalAmount) + '，不含已取消）</div>';
+        html += '<div class="customer-orders">';
         c.orders.forEach(function(o) {
           html += '<article class="customer-order">';
-          html += '<div class="customer-order-head"><span style="font-family:monospace;font-weight:700">' + esc(o.id) + '</span>';
-          html += '<span>' + fmtDate(o.createdAt) + '</span>';
-          html += '<span class="status-badge ' + esc(o.status) + '">' + getStatusText(o.status) + '</span>';
-          html += '<span style="color:var(--accent-text);font-weight:700">' + fmtPrice(o.totalAmount) + '</span></div>';
+          html += '<div class="customer-order-head"><span><span class="customer-order-date">' + fmtDate(o.createdAt) + '</span> ' +
+            '<span class="customer-order-id">' + esc(o.id) + '</span></span>';
+          html += '<span style="display:inline-flex;align-items:center;gap:10px"><span class="status-badge ' + esc(o.status) + '">' +
+            getStatusText(o.status) + '</span><span class="customer-order-amount">' + fmtPrice(o.totalAmount) + '</span></span></div>';
           html += orderItemsHtml(o);
           html += '<div style="margin-top:12px"><div class="section-title">客户备注</div>';
           html += '<div class="remark-box">' + esc(o.orderRemark || '无') + '</div></div>';
@@ -4923,10 +4947,11 @@ var qrcode = function() {
           }
           html += '</article>';
         });
-        html += '</div>';
+        html += '</div></div>';
       }
       html += '</section>';
     });
+    html += '</div>';
     return html;
   }
   function bindCustomersEvents() {
@@ -4939,7 +4964,8 @@ var qrcode = function() {
     document.querySelectorAll('[data-customer-toggle]').forEach(function(btn) {
       btn.addEventListener('click', function() {
         var phone = this.dataset.customerToggle;
-        adminState.expandedCustomer = adminState.expandedCustomer === phone ? '' : phone;
+        if (adminState.expandedCustomers[phone]) delete adminState.expandedCustomers[phone];
+        else adminState.expandedCustomers[phone] = true;
         renderAdmin();
         var next = document.querySelector('[data-customer-toggle="' + CSS.escape(phone) + '"]');
         if (next) next.focus();

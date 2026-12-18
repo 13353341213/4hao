@@ -44,7 +44,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     // 首页
     let r = await req('GET', '/');
     check('首页可打开', r.status === 200 && r.text.includes('温控表自助下单系统'));
-    check('首页为后端版', r.text.includes('2026.12.18-backend-2'));
+    check('首页为后端版', r.text.includes('2026.12.18-backend-3'));
 
     // 产品接口 / bootstrap
     r = await req('GET', '/api/bootstrap');
