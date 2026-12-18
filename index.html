@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="app-version" content="2026.12.18-mobile-a11y-2" />
   <meta name="description" content="温控表自助下单系统：客户扫码选购商品、提交订单并复制订单发给商家确认，商家可在浏览器后台管理产品与本地订单。" />
   <meta name="theme-color" content="#ffffff" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
@@ -31,11 +32,11 @@
       --bg: #FFFFFF;
       --surface: #F6F7F2;
       --text: #1A1A1A;
-      --text-muted: #9CA3AF;
+      --text-muted: #5F6B7A;
       --accent-bg: #D8EC9D;
-      --accent-text: #5F7A1E;
+      --accent-text: #4D6618;
       --accent-soft: rgba(179, 209, 102, 0.3);
-      --border: rgba(243, 244, 246, 0.7);
+      --border: #D8DEE6;
       --hover-bg: #F3F4F6;
       --danger: #DC2626;
       --rounded-hero: 48px;
@@ -147,7 +148,7 @@
       transition: all 0.2s;
     }
     .checkout-btn:active { background: #C9E08A; transform: scale(0.96); }
-    .checkout-btn:disabled { background: #4b5563; color: #9ca3af; cursor: not-allowed; }
+    .checkout-btn:disabled { background: #4b5563; color: #5F6B7A; cursor: not-allowed; }
 
     /* ===== Cart Drawer ===== */
     .cart-drawer-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
@@ -581,9 +582,164 @@
 
     .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 
+
+    /* ===== Round 2: mobile + accessibility ===== */
+    html { scroll-behavior:smooth; }
+    body { min-height:100dvh; overflow-x:clip; }
+    #app,.admin-layout,.admin-main,.login-page { min-height:100dvh; }
+    .skip-link { position:fixed; left:16px; top:-80px; z-index:1000; padding:12px 18px; border-radius:999px; background:#1A1A1A; color:#fff; font-weight:700; transition:top .2s; }
+    .skip-link:focus { top:calc(12px + env(safe-area-inset-top)); }
+    .sr-only { clip-path:inset(50%); }
+    :focus-visible { outline:3px solid #365314; outline-offset:3px; box-shadow:0 0 0 5px #ECFCCB; }
+    button,a,input,select,textarea,label.admin-btn { -webkit-tap-highlight-color:transparent; }
+    .cat-tab,.cart-clear,.back-btn,.clear-search-btn,.qr-url-copy-btn { min-height:44px; }
+    .add-btn { width:44px; height:44px; flex:0 0 44px; }
+    .qty-btn { width:44px; height:44px; flex:0 0 44px; }
+    .qty-control { padding:2px; gap:2px; }
+    .qty-num { min-width:28px; }
+    .search-input { min-height:52px; }
+    .search-input::placeholder,.form-input::placeholder,.form-textarea::placeholder,.cart-item-remark::placeholder { color:#667085; }
+    .category-tabs { scroll-padding-inline:20px; overscroll-behavior-x:contain; }
+    .product-card,.product-info,.cart-item,.cart-item-info,.order-summary-item-info { min-width:0; }
+    .product-name,.product-spec,.product-desc,.cart-item-name,.order-summary-item-name,.order-summary-item-spec { overflow-wrap:anywhere; }
+    .product-bottom { gap:10px; flex-wrap:wrap; }
+    .product-price { overflow-wrap:anywhere; }
+    .cart-bar { min-height:68px; }
+    .cart-left { min-height:48px; min-width:0; text-align:left; }
+    .cart-total-price { overflow-wrap:anywhere; }
+    .checkout-btn { min-height:52px; flex-shrink:0; }
+    .cart-drawer { max-height:min(92dvh,820px); padding-bottom:env(safe-area-inset-bottom); overscroll-behavior:contain; }
+    .cart-items { overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+    .cart-item-bottom { flex-wrap:wrap; }
+    .cart-item-remark { min-height:48px; min-width:min(180px,100%); }
+    .cart-clear { padding:10px 12px; }
+    .drawer-close,.modal-close-btn { width:44px; height:44px; flex:0 0 44px; border-radius:50%; background:var(--surface); font-size:22px; line-height:1; }
+    .shop-contact a { display:inline-flex; align-items:center; min-height:44px; padding:4px 6px; text-decoration:underline; text-underline-offset:3px; }
+    .shop-footer-admin { min-height:48px; color:#667085; }
+    .shop-footer-admin:hover { color:#344054; }
+    .form-input,.form-textarea { min-width:0; }
+    .form-input { min-height:44px; }
+    .form-textarea { min-height:72px; }
+    .field-error { display:none; color:#B42318; font-size:13px; font-weight:600; padding:0 0 12px; }
+    .field-error.show { display:block; }
+    [aria-invalid="true"] { outline:2px solid #B42318; outline-offset:2px; border-radius:8px; }
+    .required-mark { color:#B42318; }
+    .order-summary-item { min-width:0; }
+    .order-summary-item-name { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+    .order-summary-item-right { flex-shrink:0; }
+    .pay-info-row { gap:16px; flex-wrap:wrap; }
+    .pay-info-row strong { overflow-wrap:anywhere; text-align:right; }
+    .info-row { gap:8px; }
+    .info-row-value { min-width:0; overflow-wrap:anywhere; word-break:normal; }
+    .action-btn { min-height:52px; }
+    .modal-mask,.admin-modal-mask { padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); overscroll-behavior:contain; }
+    .modal-box,.admin-modal { max-height:calc(100dvh - 32px); overflow-y:auto; overscroll-behavior:contain; }
+    .modal-close { min-height:52px; }
+    .modal-qr-wrap { max-width:100%; }
+    .modal-qr-wrap canvas,.qr-code-display canvas { max-width:100%; height:auto; }
+    .admin-sidebar { width:min(280px,88vw); height:100dvh; padding-bottom:calc(28px + env(safe-area-inset-bottom)); }
+    .admin-nav-item,.logout-btn { min-height:48px; }
+    .admin-nav-item[aria-current="page"] { box-shadow:inset 4px 0 0 #365314; }
+    .admin-btn { min-height:44px; justify-content:center; }
+    .admin-btn.small { min-height:44px; padding:8px 14px; }
+    .admin-modal-close { width:44px; height:44px; flex:0 0 44px; color:#344054; }
+    .hamburger-btn { width:48px; height:48px; flex:0 0 48px; }
+    .admin-mobile-header { padding-top:calc(8px + env(safe-area-inset-top)); }
+    .admin-scrim { display:none; }
+    .admin-toolbar input[type="text"],.admin-toolbar select { min-height:48px; min-width:0; }
+    .admin-toolbar input[type="text"] { flex:1 1 180px; }
+    .admin-toolbar select { flex:0 1 180px; }
+    .table-scroll { overflow-x:auto; max-width:100%; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; border-radius:16px; }
+    .admin-table { min-width:640px; }
+    .form-group input,.form-group select,.form-group textarea { min-height:48px; }
+    .form-row-2 { flex-wrap:wrap; }
+    .form-row-2 .form-group { flex:1 1 220px; min-width:min(220px,100%); }
+    select { appearance:auto; -webkit-appearance:auto; }
+    .file-input { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+    label.admin-btn:focus-within,.img-upload-preview:focus-within { outline:3px solid #365314; outline-offset:3px; box-shadow:0 0 0 5px #ECFCCB; }
+    .status-badge { min-height:32px; align-items:center; }
+    button.status-badge { min-height:44px; }
+    .qr-code-display { max-width:100%; padding:clamp(16px,5vw,32px); }
+    .qr-url-row { flex-wrap:wrap; }
+    .qr-url-text { min-width:min(220px,100%); }
+    .package-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 20px; font-size:13px; }
+    .package-grid > div { min-width:0; overflow-wrap:anywhere; }
+    #qrSizeSel { min-height:48px; }
+    input[type="checkbox"] { width:24px; height:24px; flex:0 0 24px; accent-color:#365314; }
+    @media (max-width:768px) {
+      .admin-sidebar { visibility:hidden; transition:transform .3s,visibility 0s linear .3s; }
+      .admin-sidebar.show { visibility:visible; transition:transform .3s; }
+      .admin-scrim { display:block; position:fixed; inset:0; z-index:49; background:rgba(0,0,0,.42); opacity:0; pointer-events:none; transition:opacity .25s; }
+      .admin-scrim.show { opacity:1; pointer-events:auto; }
+      .admin-main { padding:16px max(16px,env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); }
+      .admin-page-header { gap:14px; }
+      .admin-card { padding:18px; border-radius:24px; }
+      .admin-table { display:table; white-space:normal; }
+      .admin-table th,.admin-table td { white-space:normal; }
+      .admin-modal { border-radius:28px; }
+      .admin-modal-header { padding:18px 20px 14px; }
+      .admin-modal-body { padding:0 20px 20px; }
+      .admin-modal-footer { padding:14px 20px calc(20px + env(safe-area-inset-bottom)); flex-wrap:wrap; }
+      .admin-modal-footer .admin-btn { flex:1 1 120px; }
+    }
+    @media (max-width:430px) {
+      .app-header { padding:calc(20px + env(safe-area-inset-top)) 20px 16px; }
+      .app-title { font-size:20px; overflow-wrap:anywhere; }
+      .search-bar { padding:0 20px 14px; }
+      .category-tabs { padding:0 20px 16px; top:0; }
+      .product-list { padding:0 16px 24px; }
+      .product-card { padding:16px; gap:12px; border-radius:26px; }
+      .product-img { width:76px; height:76px; }
+      .page,.order-detail { padding:16px 16px calc(40px + env(safe-area-inset-bottom)); }
+      .form-section { padding:0 18px; border-radius:26px; }
+      .form-row { flex-direction:column; align-items:stretch; gap:4px; padding:12px 0; }
+      .form-label { width:auto; }
+      .order-summary-title { padding:18px 18px 10px; }
+      .order-summary-item { padding:12px 18px; }
+      .total-row { padding:18px; gap:12px; flex-wrap:wrap; }
+      .order-status-banner { padding:26px 22px; border-radius:34px; }
+      .info-card-header { padding:18px 18px 10px; }
+      .info-card-body { padding:0 18px 18px; }
+      .pay-info { padding:22px 18px; border-radius:26px; }
+      .login-page { padding:16px; align-items:flex-start; padding-top:calc(24px + env(safe-area-inset-top)); }
+      .login-box { padding:30px 22px; border-radius:34px; }
+      .package-grid { grid-template-columns:1fr; }
+    }
+    @media (max-width:360px) {
+      .app-header { padding-left:16px; padding-right:16px; }
+      .app-title { font-size:19px; }
+      .header-icon { width:44px; height:44px; flex:0 0 44px; }
+      .search-bar,.category-tabs { padding-left:16px; padding-right:16px; }
+      .product-list { padding-left:12px; padding-right:12px; }
+      .product-card { padding:14px; gap:10px; }
+      .product-img { width:64px; height:64px; }
+      .product-name { font-size:14px; }
+      .product-price { font-size:17px; }
+      .cart-bar { width:calc(100% - 20px); padding-left:12px; gap:8px; }
+      .cart-icon { width:44px; height:44px; }
+      .checkout-btn { padding:12px 16px; }
+      .cart-drawer-header { padding:24px 20px 16px; }
+      .cart-items { padding:0 12px 16px; }
+      .cart-item { padding:14px; }
+      .page,.order-detail { padding-left:12px; padding-right:12px; }
+      .form-section { padding:0 16px; }
+      .action-btn { min-width:calc(50% - 5px); padding:12px 8px; }
+      .admin-main { padding-left:12px; padding-right:12px; }
+      .admin-card { padding:14px; }
+    }
+    @media (max-height:500px) and (orientation:landscape) {
+      .cart-drawer { max-height:96dvh; }
+      .modal-box,.admin-modal { max-height:calc(100dvh - 16px); }
+      .login-page { align-items:flex-start; }
+    }
+    @media (forced-colors:active) {
+      :focus-visible { outline:3px solid Highlight; box-shadow:none; }
+      .cat-tab.active,.admin-nav-item.active { outline:2px solid Highlight; }
+    }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#mainContent">跳到主要内容</a>
   <div id="app"></div>
 
   <script>
@@ -3182,6 +3338,39 @@ var qrcode = function() {
       if (start != null) { try { next.setSelectionRange(start, start); } catch (e) {} }
     }
   }
+
+  var lastDialogTrigger = null;
+  function focusableIn(container) {
+    if (!container) return [];
+    return Array.prototype.slice.call(container.querySelectorAll(
+      'button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+    )).filter(function(el) { return el.offsetParent !== null || el === document.activeElement; });
+  }
+  function trapDialogKeydown(e, container, closeFn) {
+    if (e.key === 'Escape') { e.preventDefault(); closeFn(); return; }
+    if (e.key !== 'Tab') return;
+    var items = focusableIn(container);
+    if (!items.length) { e.preventDefault(); return; }
+    var first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+  function restoreDialogFocus(fallbackId) {
+    var target = (lastDialogTrigger && document.contains(lastDialogTrigger)) ? lastDialogTrigger : document.getElementById(fallbackId);
+    lastDialogTrigger = null;
+    if (target) target.focus();
+  }
+  function setFieldError(id, message) {
+    var input = document.getElementById(id);
+    var error = document.getElementById(id + '_error');
+    if (input) {
+      input.setAttribute('aria-invalid', message ? 'true' : 'false');
+      if (message) input.setAttribute('aria-describedby', id + '_error');
+      else input.removeAttribute('aria-describedby');
+    }
+    if (error) { error.textContent = message || ''; error.classList.toggle('show', !!message); }
+    return input;
+  }
   function importDataFile(file, done) {
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) { toast('导入文件不能超过 2MB'); return; }
@@ -3311,67 +3500,71 @@ var qrcode = function() {
     }
 
     var html = '';
-    html += '<div class="app-header"><div class="app-header-inner">';
-    html += '<div><div class="app-title">' + esc(state.settings.shopName) + '</div><div class="app-subtitle">' + esc(state.settings.shopSubtitle) + '</div></div>';
-    html += '<div class="header-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A1A1A" stroke-width="1.8"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
-    html += '</div></div>';
+    html += '<header class="app-header"><div class="app-header-inner">';
+    html += '<div><h1 class="app-title">' + esc(state.settings.shopName) + '</h1><p class="app-subtitle">' + esc(state.settings.shopSubtitle) + '</p></div>';
+    html += '<div class="header-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A1A1A" stroke-width="1.8"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
+    html += '</div></div></header>';
 
-    html += '<div class="search-bar"><label class="sr-only" for="searchInput">搜索产品</label><input class="search-input" id="searchInput" type="search" autocomplete="off" placeholder="搜索产品名称、规格..." value="' + esc(state.search) + '" /></div>';
+    html += '<main id="mainContent" tabindex="-1">';
+    html += '<section class="search-bar" aria-label="搜索产品"><label class="sr-only" for="searchInput">搜索产品</label><input class="search-input" id="searchInput" type="search" autocomplete="off" placeholder="搜索产品名称、规格..." enterkeyhint="search" aria-describedby="searchHelp" value="' + esc(state.search) + '" /><p class="sr-only" id="searchHelp">输入关键词后，商品列表会自动更新</p></section>';
 
-    html += '<div class="category-tabs">';
+    html += '<nav class="category-tabs" aria-label="商品分类">';
     for (var i = 0; i < categories.length; i++) {
       var cat = categories[i];
       html += '<button type="button" class="cat-tab ' + (state.category === cat ? 'active' : '') + '" data-cat="' + esc(cat) + '" aria-pressed="' + (state.category === cat) + '">' + esc(cat) + '</button>';
     }
-    html += '</div>';
+    html += '</nav>';
 
-    html += '<div class="product-list">';
+    html += '<section class="product-list" aria-label="商品列表">';
+    html += '<p class="sr-only" role="status" aria-live="polite">' + (searching ? '搜索到 ' + prods.length + ' 件商品' : esc(state.category) + '分类共 ' + prods.length + ' 件商品') + '</p>';
     if (prods.length === 0) {
       html += '<div class="empty-state"><div class="empty-state-text">' + (searching ? '没有找到匹配的产品' : '该分类暂无产品') + '</div>' + (searching ? '<button type="button" class="clear-search-btn" id="clearSearchBtn">清除搜索</button>' : '') + '</div>';
     } else {
       for (var i = 0; i < prods.length; i++) {
         var p = prods[i];
         var qty = (state.cart[p.id] && state.cart[p.id].qty) || 0;
-        html += '<div class="product-card" data-pid="' + esc(p.id) + '">';
+        html += '<article class="product-card" data-pid="' + esc(p.id) + '">';
         html += '<div class="product-img">';
-        if (p.image) html += '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" loading="lazy" />';
-        else html += '<div class="product-img-placeholder">' + esc(p.category) + '</div>';
+        if (p.image) html += '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" width="168" height="168" loading="lazy" decoding="async" />';
+        else html += '<div class="product-img-placeholder" aria-hidden="true">' + esc(p.category) + '</div>';
         html += '</div>';
         html += '<div class="product-info">';
-        html += '<div><div class="product-name">' + esc(p.name) + '</div>' + (p.spec ? '<div class="product-spec">规格：' + esc(p.spec) + '</div>' : '') + '<div class="product-desc">' + esc(p.description || '') + '</div></div>';
+        html += '<div><h2 class="product-name">' + esc(p.name) + '</h2>' + (p.spec ? '<div class="product-spec">规格：' + esc(p.spec) + '</div>' : '') + '<div class="product-desc">' + esc(p.description || '') + '</div></div>';
         html += '<div class="product-bottom">';
         html += '<div class="product-price">' + fmtPrice(p.price) + '</div>';
         if (qty > 0) {
           html += '<div class="qty-control">';
-          html += '<button type="button" class="qty-btn" data-act="dec" data-pid="' + esc(p.id) + '" aria-label="减少数量">−</button>';
-          html += '<span class="qty-num">' + qty + '</span>';
-          html += '<button type="button" class="qty-btn" data-act="inc" data-pid="' + esc(p.id) + '" aria-label="增加数量">+</button>';
+          html += '<button type="button" class="qty-btn" data-act="dec" data-pid="' + esc(p.id) + '" aria-label="减少' + esc(p.name) + '数量">−</button>';
+          html += '<span class="qty-num" aria-live="polite" aria-label="' + esc(p.name) + '数量 ' + qty + '">' + qty + '</span>';
+          html += '<button type="button" class="qty-btn" data-act="inc" data-pid="' + esc(p.id) + '" aria-label="增加' + esc(p.name) + '数量">+</button>';
           html += '</div>';
         } else {
-          html += '<button type="button" class="add-btn" data-act="add" data-pid="' + esc(p.id) + '" aria-label="加入购物车：' + esc(p.name) + '">+</button>';
+          html += '<button type="button" class="add-btn" data-act="add" data-pid="' + esc(p.id) + '" aria-label="加入购物车：' + esc(p.name) + '"><span aria-hidden="true">+</span></button>';
         }
-        html += '</div></div></div>';
+        html += '</div></div></article>';
       }
     }
-    html += '</div>';
+    html += '</section>';
 
     // 底部购物车栏
     html += '<div class="cart-bar">';
-    html += '<div class="cart-left" id="cartIconBtn">';
+    html += '<button type="button" class="cart-left" id="cartIconBtn" aria-haspopup="dialog" aria-expanded="' + state.drawer + '" aria-controls="cartDrawer" aria-label="打开购物车，共 ' + totalQty + ' 件，合计 ' + fmtPrice(totalAmount) + '">';
     html += '<div class="cart-icon">';
-    html += '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.3 2.3m0 0A2.5 2.5 0 108.2 18H9m-4.1-2.7l-2.3 2.3M16 18a2 2 0 11-4 0 2 2 0 014 0z" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    if (totalQty > 0) html += '<div class="cart-badge">' + (totalQty > 99 ? '99+' : totalQty) + '</div>';
+    html += '<svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.3 2.3m0 0A2.5 2.5 0 108.2 18H9m-4.1-2.7l-2.3 2.3M16 18a2 2 0 11-4 0 2 2 0 014 0z" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    if (totalQty > 0) html += '<span class="cart-badge" aria-hidden="true">' + (totalQty > 99 ? '99+' : totalQty) + '</span>';
     html += '</div>';
-    html += '<div><div class="cart-total-text">合计</div><div class="cart-total-price">¥' + totalAmount.toFixed(2) + '</div></div>';
-    html += '</div>';
-    html += '<button type="button" class="checkout-btn" id="checkoutBtn" ' + (totalQty === 0 ? 'disabled' : '') + '>去结算 →</button>';
+    html += '<span><span class="cart-total-text">合计</span><br><span class="cart-total-price">¥' + totalAmount.toFixed(2) + '</span></span>';
+    html += '</button>';
+    html += '<button type="button" class="checkout-btn" id="checkoutBtn" ' + (totalQty === 0 ? 'disabled' : '') + ' aria-label="去结算，共 ' + totalQty + ' 件商品">去结算 <span aria-hidden="true">→</span></button>';
     html += '</div>';
 
     // 购物车抽屉
-    html += '<div class="cart-drawer-mask ' + (state.drawer ? 'show' : '') + '" id="drawerMask"></div>';
-    html += '<div class="cart-drawer ' + (state.drawer ? 'show' : '') + '">';
-    html += '<div class="cart-drawer-header"><span class="cart-drawer-title">购物车（' + totalQty + '）</span>';
-    if (totalQty > 0) html += '<button class="cart-clear" id="clearCartBtn">清空</button>';
+    html += '<div class="cart-drawer-mask ' + (state.drawer ? 'show' : '') + '" id="drawerMask" aria-hidden="true"></div>';
+    html += '<section class="cart-drawer ' + (state.drawer ? 'show' : '') + '" id="cartDrawer" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle" ' + (state.drawer ? '' : 'aria-hidden="true" inert') + '>';
+    html += '<div class="cart-drawer-header"><h2 class="cart-drawer-title" id="cartDrawerTitle">购物车（' + totalQty + '）</h2>';
+    html += '<div style="display:flex;align-items:center;gap:4px">';
+    if (totalQty > 0) html += '<button type="button" class="cart-clear" id="clearCartBtn">清空</button>';
+    html += '<button type="button" class="drawer-close" id="drawerCloseBtn" aria-label="关闭购物车">×</button></div>';
     html += '</div>';
     html += '<div class="cart-items">';
     if (totalQty === 0) {
@@ -3385,34 +3578,36 @@ var qrcode = function() {
         html += '<div class="cart-item">';
         html += '<div class="cart-item-top">';
         html += '<div class="cart-item-img">';
-        if (prod.image) html += '<img src="' + esc(prod.image) + '" alt="' + esc(prod.name) + '" loading="lazy" />';
-        else html += '<div class="ph">' + esc(prod.category) + '</div>';
+        if (prod.image) html += '<img src="' + esc(prod.image) + '" alt="' + esc(prod.name) + '" width="112" height="112" loading="lazy" decoding="async" />';
+        else html += '<div class="ph" aria-hidden="true">' + esc(prod.category) + '</div>';
         html += '</div>';
         html += '<div class="cart-item-info">';
-        html += '<div class="cart-item-name">' + esc(prod.name) + '</div>';
+        html += '<h3 class="cart-item-name">' + esc(prod.name) + '</h3>';
         html += '<div class="cart-item-price">' + fmtPrice(prod.price) + '</div>';
         html += '</div></div>';
         html += '<div class="cart-item-bottom">';
-        html += '<textarea class="cart-item-remark" placeholder="备注（可选）" maxlength="300" aria-label="商品备注" data-remark="' + esc(pid) + '">' + esc(item.remark || '') + '</textarea>';
+        html += '<textarea class="cart-item-remark" placeholder="备注（可选）" maxlength="300" aria-label="' + esc(prod.name) + '备注" data-remark="' + esc(pid) + '">' + esc(item.remark || '') + '</textarea>';
         html += '<div class="cart-item-right">';
         html += '<div class="qty-control">';
-        html += '<button type="button" class="qty-btn" data-act="dec" data-pid="' + esc(pid) + '" aria-label="减少数量">−</button>';
-        html += '<span class="qty-num">' + item.qty + '</span>';
-        html += '<button type="button" class="qty-btn" data-act="inc" data-pid="' + esc(pid) + '" aria-label="增加数量">+</button>';
+        html += '<button type="button" class="qty-btn" data-act="dec" data-pid="' + esc(pid) + '" aria-label="减少' + esc(prod.name) + '数量">−</button>';
+        html += '<span class="qty-num" aria-live="polite" aria-label="' + esc(prod.name) + '数量 ' + item.qty + '">' + item.qty + '</span>';
+        html += '<button type="button" class="qty-btn" data-act="inc" data-pid="' + esc(pid) + '" aria-label="增加' + esc(prod.name) + '数量">+</button>';
         html += '</div>';
-        html += '<button type="button" class="cart-clear" data-act="del" data-pid="' + esc(pid) + '" style="font-size:11px">删除</button>';
+        html += '<button type="button" class="cart-clear" data-act="del" data-pid="' + esc(pid) + '" aria-label="从购物车删除' + esc(prod.name) + '">删除</button>';
         html += '</div></div></div>';
       }
     }
-    html += '</div></div>';
+    html += '</div></section>';
 
     if (state.settings.contactPhone) {
-      html += '<div class="shop-contact">咨询：' + esc(state.settings.contactPerson || '商家') +
-        ' <a href="tel:' + esc(state.settings.contactPhone.replace(/[^0-9+]/g, '')) + '">' + esc(state.settings.contactPhone) + '</a></div>';
+      html += '<footer class="shop-contact">咨询：' + esc(state.settings.contactPerson || '商家') +
+        ' <a href="tel:' + esc(state.settings.contactPhone.replace(/[^0-9+]/g, '')) + '">' + esc(state.settings.contactPhone) + '</a></footer>';
     }
-    html += '<button type="button" class="shop-footer-admin" id="adminEntryLink" title="商家管理入口" style="display:block;width:100%">管理</button>';
+    html += '<button type="button" class="shop-footer-admin" id="adminEntryLink" aria-label="商家管理入口" style="display:block;width:100%">管理</button>';
+    html += '</main>';
 
     app.innerHTML = html;
+    document.body.style.overflow = state.drawer ? 'hidden' : '';
     bindShopEvents();
   }
 
@@ -3422,6 +3617,8 @@ var qrcode = function() {
       btn.addEventListener('click', function() {
         state.category = this.dataset.cat;
         renderShop();
+        var next = document.querySelector('.cat-tab[data-cat="' + CSS.escape(state.category) + '"]');
+        if (next) { next.focus(); next.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
       });
     });
     // 搜索
@@ -3451,15 +3648,39 @@ var qrcode = function() {
           delete state.cart[pid];
         }
         saveCart(state.cart);
+        var wasDrawer = state.drawer;
         renderShop();
+        var focusAct = act === 'add' ? 'inc' : act;
+        var selector = '[data-act="' + focusAct + '"][data-pid="' + CSS.escape(pid) + '"]';
+        var nextBtn = document.querySelector((wasDrawer ? '#cartDrawer ' : '') + selector) ||
+          document.querySelector('[data-act="add"][data-pid="' + CSS.escape(pid) + '"]') ||
+          document.getElementById(wasDrawer ? 'drawerCloseBtn' : 'cartIconBtn');
+        if (nextBtn) nextBtn.focus();
       });
     });
     // 购物车图标
     var cib = document.getElementById('cartIconBtn');
-    if (cib) cib.addEventListener('click', function() { state.drawer = true; renderShop(); });
+    if (cib) cib.addEventListener('click', function() {
+      lastDialogTrigger = this;
+      state.drawer = true;
+      renderShop();
+      var closeBtn = document.getElementById('drawerCloseBtn');
+      if (closeBtn) closeBtn.focus();
+    });
+    var drawer = document.getElementById('cartDrawer');
+    function closeDrawer() {
+      state.drawer = false;
+      renderShop();
+      restoreDialogFocus('cartIconBtn');
+    }
+    if (drawer && state.drawer) {
+      drawer.addEventListener('keydown', function(e) { trapDialogKeydown(e, drawer, closeDrawer); });
+    }
+    var dcb = document.getElementById('drawerCloseBtn');
+    if (dcb) dcb.addEventListener('click', closeDrawer);
     // 遮罩
     var dm = document.getElementById('drawerMask');
-    if (dm) dm.addEventListener('click', function() { state.drawer = false; renderShop(); });
+    if (dm) dm.addEventListener('click', function() { if (state.drawer) closeDrawer(); });
     // 清空
     var ccb = document.getElementById('clearCartBtn');
     if (ccb) ccb.addEventListener('click', function() {
@@ -3467,6 +3688,8 @@ var qrcode = function() {
         state.cart = {};
         saveCart(state.cart);
         renderShop();
+        var closeBtn = document.getElementById('drawerCloseBtn');
+        if (closeBtn) closeBtn.focus();
       }
     });
     // 结算
@@ -3491,7 +3714,12 @@ var qrcode = function() {
     });
 
     var csb = document.getElementById('clearSearchBtn');
-    if (csb) csb.addEventListener('click', function() { state.search = ''; renderShop(); });
+    if (csb) csb.addEventListener('click', function() {
+      state.search = '';
+      renderShop();
+      var input = document.getElementById('searchInput');
+      if (input) input.focus();
+    });
     var adminEntry = document.getElementById('adminEntryLink');
     if (adminEntry) adminEntry.addEventListener('click', enterAdminMode);
   }
@@ -3518,27 +3746,27 @@ var qrcode = function() {
     }
 
     var html = '';
-    html += '<div class="page">';
-    html += '<button class="back-btn" id="backBtn">← 返回</button>';
-    html += '<h2 class="page-title">确认订单</h2>';
+    html += '<main class="page" id="mainContent" tabindex="-1">';
+    html += '<button type="button" class="back-btn" id="backBtn"><span aria-hidden="true">←</span> 返回</button>';
+    html += '<h1 class="page-title">确认订单</h1>';
 
     // 收货信息
-    html += '<div class="form-section-title">收货信息</div>';
+    html += '<h2 class="form-section-title">收货信息</h2><p class="sr-only">带星号的项目为必填项</p>';
     html += '<div class="form-section">';
-    html += '<div class="form-row"><label class="form-label" for="f_receiver">收货人 *</label><input class="form-input" id="f_receiver" maxlength="50" autocomplete="name" placeholder="请输入收货人姓名" /></div>';
+    html += '<div class="form-row"><label class="form-label" for="f_receiver">收货人 <span class="required-mark" aria-hidden="true">*</span></label><div style="flex:1;min-width:0"><input class="form-input" id="f_receiver" maxlength="50" autocomplete="name" required aria-required="true" placeholder="请输入收货人姓名" /><p class="field-error" id="f_receiver_error" role="alert"></p></div></div>';
     html += '<div class="form-row"><label class="form-label" for="f_company">公司名称</label><input class="form-input" id="f_company" maxlength="100" autocomplete="organization" placeholder="选填" /></div>';
-    html += '<div class="form-row"><label class="form-label" for="f_phone">联系电话 *</label><input class="form-input" id="f_phone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="请输入手机号或固话" /></div>';
-    html += '<div class="form-row" style="align-items:flex-start"><label class="form-label" for="f_address" style="padding-top:4px">收货地址 *</label><textarea class="form-textarea" id="f_address" maxlength="300" autocomplete="street-address" placeholder="请输入详细收货地址"></textarea></div>';
+    html += '<div class="form-row"><label class="form-label" for="f_phone">联系电话 <span class="required-mark" aria-hidden="true">*</span></label><div style="flex:1;min-width:0"><input class="form-input" id="f_phone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" required aria-required="true" placeholder="请输入手机号或固话" /><p class="field-error" id="f_phone_error" role="alert"></p></div></div>';
+    html += '<div class="form-row" style="align-items:flex-start"><label class="form-label" for="f_address" style="padding-top:4px">收货地址 <span class="required-mark" aria-hidden="true">*</span></label><div style="flex:1;min-width:0"><textarea class="form-textarea" id="f_address" maxlength="300" autocomplete="street-address" required aria-required="true" placeholder="请输入详细收货地址"></textarea><p class="field-error" id="f_address_error" role="alert"></p></div></div>';
     html += '</div>';
 
     // 商品清单
     html += '<div class="form-section">';
-    html += '<div class="order-summary-title">商品清单（' + totalQty + '件）</div>';
+    html += '<h2 class="order-summary-title">商品清单（' + totalQty + '件）</h2>';
     for (var i = 0; i < items.length; i++) {
       var item = items[i];
       html += '<div class="order-summary-item">';
-      if (item.image) html += '<img src="' + esc(item.image) + '" alt="' + esc(item.name) + '" loading="lazy" />';
-      else html += '<div style="width:48px;height:48px;border-radius:16px;background:#fff;box-shadow:var(--shadow-sm);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#9ca3af;letter-spacing:1px">' + esc(item.category) + '</div>';
+      if (item.image) html += '<img src="' + esc(item.image) + '" alt="' + esc(item.name) + '" width="96" height="96" loading="lazy" decoding="async" />';
+      else html += '<div style="width:48px;height:48px;border-radius:16px;background:#fff;box-shadow:var(--shadow-sm);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#5F6B7A;letter-spacing:1px">' + esc(item.category) + '</div>';
       html += '<div class="order-summary-item-info"><div class="order-summary-item-name">' + esc(item.name) + '</div><div class="order-summary-item-spec">';
       if (item.spec) html += '<span>' + esc(item.spec) + '</span>';
       if (item.remark) html += '<span> · 备注：' + esc(item.remark) + '</span>';
@@ -3554,9 +3782,9 @@ var qrcode = function() {
     html += '<div class="form-row" style="align-items:flex-start"><label class="form-label" for="f_remark" style="padding-top:4px">订单备注</label><textarea class="form-textarea" id="f_remark" maxlength="500" placeholder="选填，有特殊要求请在此说明"></textarea></div>';
     html += '</div>';
 
-    html += '<div class="notice-box">提交后订单只保存在<strong>当前设备浏览器</strong>中，商家不会自动收到。请在订单页复制或导出订单，并通过电话/微信发给商家确认。</div>';
+    html += '<div class="notice-box" role="note">提交后订单只保存在<strong>当前设备浏览器</strong>中，商家不会自动收到。请在订单页复制或导出订单，并通过电话/微信发给商家确认。</div>';
     html += '<button type="button" class="submit-btn" id="submitBtn">提交订单</button>';
-    html += '</div>';
+    html += '</main>';
 
     app.innerHTML = html;
 
@@ -3564,6 +3792,12 @@ var qrcode = function() {
       state.page = 'shop';
       renderShop();
     });
+    ['f_receiver','f_phone','f_address'].forEach(function(id) {
+      var field = document.getElementById(id);
+      if (field) field.addEventListener('input', function() { setFieldError(id, ''); });
+    });
+    var receiverField = document.getElementById('f_receiver');
+    if (receiverField && window.matchMedia('(min-width: 769px)').matches) receiverField.focus();
 
     document.getElementById('submitBtn').addEventListener('click', function() {
       var receiver = document.getElementById('f_receiver').value.trim();
@@ -3572,13 +3806,13 @@ var qrcode = function() {
       var address = document.getElementById('f_address').value.trim();
       var remark = document.getElementById('f_remark').value.trim();
 
-      if (!receiver) { toast('请填写收货人'); document.getElementById('f_receiver').focus(); return; }
+      if (!receiver) { toast('请填写收货人'); setFieldError('f_receiver', '请填写收货人姓名'); document.getElementById('f_receiver').focus(); return; }
       var phoneDigits = phone.replace(/[\s-]/g, '');
       if (!/^(1[3-9]\d{9}|0\d{2,3}\d{7,8})$/.test(phoneDigits)) {
-        toast('请填写正确的手机号或固话'); document.getElementById('f_phone').focus(); return;
+        toast('请填写正确的手机号或固话'); setFieldError('f_phone', '请输入正确的 11 位手机号或带区号的固话'); document.getElementById('f_phone').focus(); return;
       }
       phone = phoneDigits;
-      if (address.length < 6) { toast('请填写详细收货地址'); document.getElementById('f_address').focus(); return; }
+      if (address.length < 6) { toast('请填写详细收货地址'); setFieldError('f_address', '请填写至少 6 个字的详细收货地址'); document.getElementById('f_address').focus(); return; }
       var submitBtn = document.getElementById('submitBtn');
       if (submitBtn.disabled) return;
 
@@ -3627,17 +3861,17 @@ var qrcode = function() {
     var s = state.settings;
 
     var html = '';
-    html += '<div class="order-detail">';
-    html += '<button class="back-btn" id="backBtn">← 返回首页</button>';
+    html += '<main class="order-detail" id="mainContent" tabindex="-1">';
+    html += '<button type="button" class="back-btn" id="backBtn"><span aria-hidden="true">←</span> 返回首页</button>';
 
     html += '<div class="order-status-banner">';
-    html += '<div class="order-status-text">' + getStatusText(o.status) + '</div>';
+    html += '<h1 class="order-status-text">订单状态：' + getStatusText(o.status) + '</h1>';
     html += '<div class="order-no">订单号：' + esc(o.id) + '</div>';
     html += '<div class="order-time">' + fmtDate(o.createdAt) + '</div>';
     html += '</div>';
 
     html += '<div class="info-card">';
-    html += '<div class="info-card-header">✦ 收货信息</div>';
+    html += '<h2 class="info-card-header"><span aria-hidden="true">✦</span> 收货信息</h2>';
     html += '<div class="info-card-body">';
     html += '<div class="info-row"><span class="info-row-label">收货人</span><span class="info-row-value">' + esc(o.receiver) + '</span></div>';
     if (o.company) html += '<div class="info-row"><span class="info-row-label">公司</span><span class="info-row-value">' + esc(o.company) + '</span></div>';
@@ -3646,13 +3880,13 @@ var qrcode = function() {
     html += '</div></div>';
 
     html += '<div class="info-card">';
-    html += '<div class="info-card-header">✦ 商品清单</div>';
+    html += '<h2 class="info-card-header"><span aria-hidden="true">✦</span> 商品清单</h2>';
     html += '<div style="padding:0 24px 0">';
     for (var i = 0; i < o.items.length; i++) {
       var item = o.items[i];
       html += '<div class="order-summary-item" style="padding-left:0;padding-right:0;border-bottom:' + (i < o.items.length - 1 ? '1px solid var(--border)' : 'none') + '">';
-      if (item.image) html += '<img src="' + esc(item.image) + '" alt="' + esc(item.name) + '" loading="lazy" />';
-      else html += '<div style="width:48px;height:48px;border-radius:16px;background:#fff;box-shadow:var(--shadow-sm);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#9ca3af;letter-spacing:1px">' + esc(item.category) + '</div>';
+      if (item.image) html += '<img src="' + esc(item.image) + '" alt="' + esc(item.name) + '" width="96" height="96" loading="lazy" decoding="async" />';
+      else html += '<div style="width:48px;height:48px;border-radius:16px;background:#fff;box-shadow:var(--shadow-sm);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#5F6B7A;letter-spacing:1px">' + esc(item.category) + '</div>';
       html += '<div class="order-summary-item-info"><div class="order-summary-item-name">' + esc(item.name) + '</div><div class="order-summary-item-spec">';
       if (item.spec) html += '<span>' + esc(item.spec) + '</span>';
       if (item.remark) html += '<span> · 备注：' + esc(item.remark) + '</span>';
@@ -3664,14 +3898,14 @@ var qrcode = function() {
     html += '</div></div>';
 
     if (o.orderRemark) {
-      html += '<div class="info-card"><div class="info-card-header">订单备注</div>';
+      html += '<div class="info-card"><h2 class="info-card-header">订单备注</h2>';
       html += '<div class="info-card-body"><div style="font-size:14px;color:#374151">' + esc(o.orderRemark) + '</div></div></div>';
     }
 
     // 付款信息
     var hasPay = s.bankAccount || s.alipay || s.wechatPay;
     html += '<div class="pay-info">';
-    html += '<div class="pay-info-title">线下转账信息</div>';
+    html += '<h2 class="pay-info-title">线下转账信息</h2>';
     if (s.bankAccount) html += '<div class="pay-info-row"><span>银行账号</span><strong>' + esc(s.bankAccount) + '</strong></div>';
     if (s.bankName) html += '<div class="pay-info-row"><span>开户银行</span><strong>' + esc(s.bankName) + '</strong></div>';
     if (s.bankAccountName) html += '<div class="pay-info-row"><span>开户名</span><strong>' + esc(s.bankAccountName) + '</strong></div>';
@@ -3681,25 +3915,25 @@ var qrcode = function() {
     html += '<div class="pay-notice">' + esc(s.payNotice || '').replace(/\n/g, '<br>') + '</div>';
     html += '</div>';
 
-    html += '<div class="notice-box"><strong>重要：</strong>本订单仅保存在当前设备浏览器中，商家后台不会自动收到。请点击「复制订单」后，通过微信等渠道发给商家，或拨打商家电话确认。' +
+    html += '<div class="notice-box" role="note"><strong>重要：</strong>本订单仅保存在当前设备浏览器中，商家后台不会自动收到。请点击「复制订单」后，通过微信等渠道发给商家，或拨打商家电话确认。' +
       (s.contactPhone ? '<br>商家电话：<a href="tel:' + esc(s.contactPhone.replace(/[^0-9+]/g, '')) + '" style="font-weight:700;color:#92400E">' + esc(s.contactPhone) + '</a>' : '') + '</div>';
     html += '<div class="action-buttons">';
-    html += '<button type="button" class="action-btn primary" id="copyBtn">⎘ 复制订单发给商家</button>';
-    html += '<button class="action-btn" id="exportBtn">↓ 导出文本</button>';
-    html += '<button type="button" class="action-btn" id="qrBtn">▦ 订单二维码</button>';
+    html += '<button type="button" class="action-btn primary" id="copyBtn"><span aria-hidden="true">⎘</span> 复制订单发给商家</button>';
+    html += '<button type="button" class="action-btn" id="exportBtn"><span aria-hidden="true">↓</span> 导出文本</button>';
+    html += '<button type="button" class="action-btn" id="qrBtn" aria-haspopup="dialog" aria-expanded="' + state.qrModal + '"><span aria-hidden="true">▦</span> 订单二维码</button>';
     html += '</div>';
 
-    html += '</div>';
+    html += '</main>';
 
     // QR modal
     if (state.qrModal) {
       html += '<div class="modal-mask" id="qrMask">';
-      html += '<div class="modal-box">';
-      html += '<div class="modal-title">订单二维码</div>';
-      html += '<div class="modal-qr-wrap"><canvas id="qrCanvas"></canvas></div>';
-      html += '<div class="modal-tip">订单号：' + esc(o.id) + '<br>金额：' + fmtPrice(o.totalAmount) + '<br>二维码内含订单文本，商家扫码后请核对内容</div>';
-      html += '<button class="modal-close" id="qrCloseBtn">关闭</button>';
-      html += '</div></div>';
+      html += '<section class="modal-box" id="qrDialog" role="dialog" aria-modal="true" aria-labelledby="qrDialogTitle" aria-describedby="qrDialogTip">';
+      html += '<h2 class="modal-title" id="qrDialogTitle">订单二维码</h2>';
+      html += '<div class="modal-qr-wrap"><canvas id="qrCanvas" role="img" aria-label="包含订单 ' + esc(o.id) + ' 文本的二维码"></canvas></div>';
+      html += '<p class="modal-tip" id="qrDialogTip">订单号：' + esc(o.id) + '<br>金额：' + fmtPrice(o.totalAmount) + '<br>二维码内含订单文本，商家扫码后请核对内容</p>';
+      html += '<button type="button" class="modal-close" id="qrCloseBtn">关闭</button>';
+      html += '</section></div>';
     }
 
     app.innerHTML = html;
@@ -3710,10 +3944,31 @@ var qrcode = function() {
     });
     document.getElementById('copyBtn').addEventListener('click', function() { copyOrder(o); });
     document.getElementById('exportBtn').addEventListener('click', function() { exportOrder(o); });
+    var qrBtn = document.getElementById('qrBtn');
+    if (qrBtn) qrBtn.addEventListener('click', function() {
+      lastDialogTrigger = this;
+      state.qrModal = true;
+      renderOrderDetail();
+    });
+    function closeQrModal() {
+      state.qrModal = false;
+      renderOrderDetail();
+      restoreDialogFocus('qrBtn');
+    }
     var qm = document.getElementById('qrMask');
-    if (qm) qm.addEventListener('click', function(e) { if (e.target === qm) { state.qrModal = false; renderOrderDetail(); } });
+    if (qm) qm.addEventListener('click', function(e) { if (e.target === qm) closeQrModal(); });
     var qc = document.getElementById('qrCloseBtn');
-    if (qc) qc.addEventListener('click', function() { state.qrModal = false; renderOrderDetail(); });
+    if (qc) qc.addEventListener('click', closeQrModal);
+    if (state.qrModal) {
+      var canvas = document.getElementById('qrCanvas');
+      if (canvas && window.QR) {
+        try { QR.draw(canvas, formatOrderText(o), 280); }
+        catch (err) { toast('二维码生成失败，请复制订单文本发给商家'); }
+      }
+      var dialog = document.getElementById('qrDialog');
+      if (dialog) dialog.addEventListener('keydown', function(e) { trapDialogKeydown(e, dialog, closeQrModal); });
+      if (qc) qc.focus();
+    }
   }
 
   function formatOrderText(o) {
@@ -3772,14 +4027,15 @@ var qrcode = function() {
 
     // 移动端顶部
     html += '<div class="admin-mobile-header">';
-    html += '<button class="hamburger-btn" id="sidebarToggle">☰</button>';
+    html += '<button type="button" class="hamburger-btn" id="sidebarToggle" aria-label="打开后台导航" aria-expanded="' + adminState.sidebarOpen + '" aria-controls="adminSidebar"><span aria-hidden="true">☰</span></button>';
     html += '<span style="font-weight:700">商家后台</span>';
     html += '</div>';
 
     // 侧边栏
-    html += '<div class="admin-sidebar ' + (adminState.sidebarOpen ? 'show' : '') + '" id="adminSidebar">';
-    html += '<div class="admin-logo"><h2>' + esc(state.settings.shopName) + '</h2><p>商家后台管理</p></div>';
-    html += '<div class="admin-nav">';
+    html += '<button type="button" class="admin-scrim ' + (adminState.sidebarOpen ? 'show' : '') + '" id="adminScrim" aria-label="关闭后台导航" tabindex="-1"></button>';
+    html += '<aside class="admin-sidebar ' + (adminState.sidebarOpen ? 'show' : '') + '" id="adminSidebar" aria-label="后台导航栏">';
+    html += '<div class="admin-logo"><p style="font-size:17px;font-weight:700;color:var(--text)">' + esc(state.settings.shopName) + '</p><p>商家后台管理</p></div>';
+    html += '<nav class="admin-nav" aria-label="商家后台">';
     var navItems = [
       { key: 'products', label: '产品管理' },
       { key: 'orders', label: '订单管理' },
@@ -3788,19 +4044,19 @@ var qrcode = function() {
       { key: 'package', label: '打包发布' },
     ];
     navItems.forEach(function(n) {
-      html += '<button type="button" class="admin-nav-item ' + (adminState.nav === n.key ? 'active' : '') + '" data-nav="' + esc(n.key) + '" style="display:block;width:100%;text-align:left">● ' + esc(n.label) + '</button>';
+      html += '<button type="button" class="admin-nav-item ' + (adminState.nav === n.key ? 'active' : '') + '" data-nav="' + esc(n.key) + '" ' + (adminState.nav === n.key ? 'aria-current="page"' : '') + ' style="display:block;width:100%;text-align:left"><span aria-hidden="true">●</span> ' + esc(n.label) + '</button>';
     });
-    html += '</div>';
+    html += '</nav>';
     html += '<button type="button" class="logout-btn" id="logoutBtn" style="display:block;width:100%;text-align:left">退出登录</button>';
-    html += '</div>';
+    html += '</aside>';
 
-    html += '<div class="admin-main">';
+    html += '<main class="admin-main" id="mainContent" tabindex="-1">';
     if (adminState.nav === 'products') html += renderProductsAdmin();
     else if (adminState.nav === 'orders') html += renderOrdersAdmin();
     else if (adminState.nav === 'settings') html += renderSettingsAdmin();
     else if (adminState.nav === 'qrcode') html += renderQRAdmin();
     else if (adminState.nav === 'package') html += renderPackageAdmin();
-    html += '</div>';
+    html += '</main>';
     html += '</div>';
 
     app.innerHTML = html;
@@ -3811,21 +4067,21 @@ var qrcode = function() {
     var app = document.getElementById('app');
     var setup = !hasAdminPassword();
     var html = '';
-    html += '<div class="login-page"><div class="login-box">';
-    html += '<div class="login-logo"><div class="login-title">' + (setup ? '首次设置管理密码' : '商家后台登录') + '</div>';
+    html += '<main class="login-page" id="mainContent" tabindex="-1"><section class="login-box" aria-labelledby="loginTitle">';
+    html += '<div class="login-logo"><h1 class="login-title" id="loginTitle">' + (setup ? '首次设置管理密码' : '商家后台登录') + '</h1>';
     html += '<div class="login-sub">' + esc(state.settings.shopName) + '</div></div>';
     if (setup) {
-      html += '<div class="notice-box">尚未设置后台密码（旧版明文密码已失效）。请设置一个新密码；它只保存在当前浏览器中，换设备需重新设置或导入配置。不要复用重要账号的密码。</div>';
-      html += '<div class="form-group"><label for="adminPwd">新管理密码</label><input type="password" id="adminPwd" autocomplete="new-password" placeholder="至少 8 位，含字母和数字" /></div>';
-      html += '<div class="form-group"><label for="adminPwd2">再次输入</label><input type="password" id="adminPwd2" autocomplete="new-password" placeholder="再次输入新密码" /></div>';
+      html += '<div class="notice-box" role="note">尚未设置后台密码（旧版明文密码已失效）。请设置一个新密码；它只保存在当前浏览器中，换设备需重新设置或导入配置。不要复用重要账号的密码。</div>';
+      html += '<div class="form-group"><label for="adminPwd">新管理密码</label><input type="password" id="adminPwd" autocomplete="new-password" placeholder="至少 8 位，含字母和数字" required aria-required="true" aria-describedby="adminPwdHelp" /><p class="field-error" id="adminPwd_error" role="alert"></p><p class="sr-only" id="adminPwdHelp">密码至少 8 位，并同时包含字母和数字</p></div>';
+      html += '<div class="form-group"><label for="adminPwd2">再次输入</label><input type="password" id="adminPwd2" autocomplete="new-password" placeholder="再次输入新密码" required aria-required="true" /><p class="field-error" id="adminPwd2_error" role="alert"></p></div>';
       html += '<button type="button" class="admin-btn primary" id="loginBtn" style="width:100%;justify-content:center">设置密码并进入后台</button>';
     } else {
-      html += '<div class="form-group"><label for="adminPwd">管理密码</label><input type="password" id="adminPwd" autocomplete="current-password" placeholder="请输入管理密码" /></div>';
+      html += '<div class="form-group"><label for="adminPwd">管理密码</label><input type="password" id="adminPwd" autocomplete="current-password" placeholder="请输入管理密码" required aria-required="true" /><p class="field-error" id="adminPwd_error" role="alert"></p></div>';
       html += '<button type="button" class="admin-btn primary" id="loginBtn" style="width:100%;justify-content:center">登录</button>';
       html += '<p style="font-size:12px;color:#6b7280;text-align:center;margin-top:16px;line-height:1.7">密码只在当前浏览器校验。忘记密码时，可清除本站浏览器数据后重新设置，但本地产品、订单和设置也会被清除。</p>';
     }
     html += '<button type="button" class="admin-btn secondary" id="backShopBtn" style="width:100%;justify-content:center;margin-top:10px">返回店铺首页</button>';
-    html += '</div></div>';
+    html += '</section></main>';
     app.innerHTML = html;
     document.getElementById('loginBtn').addEventListener('click', doLogin);
     document.getElementById('backShopBtn').addEventListener('click', exitAdminMode);
@@ -3843,8 +4099,8 @@ var qrcode = function() {
     if (!hasAdminPassword()) {
       var pwd2 = document.getElementById('adminPwd2').value;
       var err = validateNewPassword(pwd);
-      if (err) { toast(err); return; }
-      if (pwd !== pwd2) { toast('两次输入的密码不一致'); return; }
+      if (err) { toast(err); setFieldError('adminPwd', err); document.getElementById('adminPwd').focus(); return; }
+      if (pwd !== pwd2) { toast('两次输入的密码不一致'); setFieldError('adminPwd2', '两次输入的密码不一致'); document.getElementById('adminPwd2').focus(); return; }
       btn.disabled = true;
       var salt = makeSalt();
       hashPassword(pwd, salt).then(function(hash) {
@@ -3881,7 +4137,7 @@ var qrcode = function() {
           sessionStorage.setItem('tc_admin_failures', '0');
           toast('密码错误次数过多，已锁定 30 秒');
         } else {
-          toast('密码错误');
+          toast('密码错误'); setFieldError('adminPwd', '密码错误，请重新输入'); document.getElementById('adminPwd').focus();
         }
       }
     }).catch(function(e) { btn.disabled = false; toast(e.message || '登录失败'); });
@@ -3898,10 +4154,28 @@ var qrcode = function() {
     });
     // 侧边栏切换（移动端）
     var st = document.getElementById('sidebarToggle');
-    if (st) st.addEventListener('click', function() {
-      adminState.sidebarOpen = !adminState.sidebarOpen;
+    function setSidebar(open, focusToggle) {
+      adminState.sidebarOpen = open;
       var sb = document.getElementById('adminSidebar');
-      if (sb) sb.classList.toggle('show');
+      var scrim = document.getElementById('adminScrim');
+      if (sb) sb.classList.toggle('show', open);
+      if (scrim) scrim.classList.toggle('show', open);
+      if (st) {
+        st.setAttribute('aria-expanded', String(open));
+        st.setAttribute('aria-label', open ? '关闭后台导航' : '打开后台导航');
+        if (focusToggle) st.focus();
+      }
+      if (open) {
+        var current = document.querySelector('.admin-nav-item[aria-current="page"]');
+        if (current) current.focus();
+      }
+    }
+    if (st) st.addEventListener('click', function() { setSidebar(!adminState.sidebarOpen, false); });
+    var scrim = document.getElementById('adminScrim');
+    if (scrim) scrim.addEventListener('click', function() { setSidebar(false, true); });
+    var sidebar = document.getElementById('adminSidebar');
+    if (sidebar) sidebar.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && adminState.sidebarOpen) { e.preventDefault(); setSidebar(false, true); }
     });
     // 退出
     var lo = document.getElementById('logoutBtn');
@@ -3933,14 +4207,14 @@ var qrcode = function() {
     html += '<div class="admin-page-header">';
     html += '<h1 class="admin-page-title">产品管理</h1>';
     html += '<div style="display:flex;gap:8px;flex-wrap:wrap">';
-    html += '<label class="admin-btn secondary">导入<input type="file" accept=".json" id="importFile" style="display:none" /></label>';
+    html += '<label class="admin-btn secondary">导入<input type="file" accept=".json" id="importFile" class="file-input" /></label>';
     html += '<button class="admin-btn secondary" id="exportBtn">导出备份</button>';
     html += '<button class="admin-btn primary" id="addProductBtn">+ 添加产品</button>';
     html += '</div></div>';
     html += '<div class="admin-card">';
     html += '<div class="admin-toolbar">';
-    html += '<input type="text" id="pSearch" placeholder="搜索产品名称..." value="' + esc(adminState.pSearch) + '" />';
-    html += '<select id="pCat">';
+    html += '<label class="sr-only" for="pSearch">搜索产品名称</label><input type="search" id="pSearch" placeholder="搜索产品名称..." value="' + esc(adminState.pSearch) + '" />';
+    html += '<label class="sr-only" for="pCat">按分类筛选产品</label><select id="pCat">';
     html += '<option value="all">全部分类</option>';
     CATEGORIES.forEach(function(c) {
       html += '<option value="' + esc(c) + '" ' + (adminState.pCat === c ? 'selected' : '') + '>' + esc(c) + '</option>';
@@ -3954,8 +4228,8 @@ var qrcode = function() {
       return true;
     });
 
-    html += '<div style="overflow-x:auto"><table class="admin-table">';
-    html += '<thead><tr><th style="width:60px">图片</th><th>产品名称</th><th style="width:90px">分类</th><th style="width:100px">价格</th><th style="width:120px">规格</th><th style="width:160px">操作</th></tr></thead>';
+    html += '<div class="table-scroll" tabindex="0" role="region" aria-label="数据表格，可横向滚动"><table class="admin-table">';
+    html += '<thead><tr><th scope="col" style="width:60px">图片</th><th scope="col">产品名称</th><th scope="col" style="width:90px">分类</th><th scope="col" style="width:100px">价格</th><th scope="col" style="width:120px">规格</th><th scope="col" style="width:160px">操作</th></tr></thead>';
     html += '<tbody>';
     if (list.length === 0) {
       html += '<tr><td colspan="6"><div class="empty-state"><div class="empty-state-text">暂无产品数据</div></div></td></tr>';
@@ -3963,16 +4237,16 @@ var qrcode = function() {
       list.forEach(function(p) {
         html += '<tr>';
         html += '<td>';
-        if (p.image) html += '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" loading="lazy" />';
-        else html += '<div style="width:44px;height:44px;border-radius:16px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#9ca3af;letter-spacing:1px">' + esc(p.category) + '</div>';
+        if (p.image) html += '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" width="168" height="168" loading="lazy" decoding="async" />';
+        else html += '<div style="width:44px;height:44px;border-radius:16px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#5F6B7A;letter-spacing:1px">' + esc(p.category) + '</div>';
         html += '</td>';
-        html += '<td><div style="font-weight:600">' + esc(p.name) + '</div><div style="font-size:12px;color:#9ca3af;margin-top:2px">' + esc(p.description || '') + '</div></td>';
+        html += '<td><div style="font-weight:600">' + esc(p.name) + '</div><div style="font-size:12px;color:#5F6B7A;margin-top:2px">' + esc(p.description || '') + '</div></td>';
         html += '<td>' + esc(p.category) + '</td>';
         html += '<td style="color:var(--accent-text);font-weight:700">' + fmtPrice(p.price) + '</td>';
         html += '<td>' + esc(p.spec || '-') + '</td>';
         html += '<td><div class="admin-table-actions">';
-        html += '<button class="admin-btn small secondary" data-edit="' + esc(p.id) + '">编辑</button>';
-        html += '<button class="admin-btn small danger" data-del="' + esc(p.id) + '">删除</button>';
+        html += '<button class="admin-btn small secondary" data-edit="' + esc(p.id) + '" aria-label="编辑' + esc(p.name) + '">编辑</button>';
+        html += '<button class="admin-btn small danger" data-del="' + esc(p.id) + '" aria-label="删除' + esc(p.name) + '">删除</button>';
         html += '</div></td>';
         html += '</tr>';
       });
@@ -3984,36 +4258,36 @@ var qrcode = function() {
     if (adminState.productModal) {
       var p = adminState.editingProduct || { name: '', category: CATEGORIES[0], price: '', description: '', spec: '', image: '' };
       html += '<div class="admin-modal-mask" id="pModalMask">';
-      html += '<div class="admin-modal">';
-      html += '<div class="admin-modal-header"><span class="admin-modal-title">' + (adminState.editingProduct ? '编辑产品' : '添加产品') + '</span>';
-      html += '<div class="admin-modal-close" id="pModalClose">×</div></div>';
+      html += '<section class="admin-modal" id="pDialog" role="dialog" aria-modal="true" aria-labelledby="pDialogTitle">';
+      html += '<div class="admin-modal-header"><h2 class="admin-modal-title" id="pDialogTitle">' + (adminState.editingProduct ? '编辑产品' : '添加产品') + '</h2>';
+      html += '<button type="button" class="admin-modal-close" id="pModalClose" aria-label="关闭产品编辑">×</button></div>';
       html += '<div class="admin-modal-body">';
-      html += '<div class="form-group"><label>产品名称 *</label><input type="text" id="pf_name" value="' + esc(p.name) + '" placeholder="请输入产品名称" /></div>';
+      html += '<div class="form-group"><label for="pf_name">产品名称 *</label><input type="text" id="pf_name" required aria-required="true" value="' + esc(p.name) + '" placeholder="请输入产品名称" /></div>';
       html += '<div class="form-row-2">';
-      html += '<div class="form-group"><label>分类</label><select id="pf_category">';
+      html += '<div class="form-group"><label for="pf_category">分类</label><select id="pf_category">';
       CATEGORIES.forEach(function(c) {
         html += '<option value="' + esc(c) + '" ' + (p.category === c ? 'selected' : '') + '>' + esc(c) + '</option>';
       });
       html += '</select></div>';
-      html += '<div class="form-group"><label>价格 (元) *</label><input type="number" step="0.01" min="0" id="pf_price" value="' + (p.price || '') + '" placeholder="0.00" /></div>';
+      html += '<div class="form-group"><label for="pf_price">价格 (元) *</label><input type="number" step="0.01" min="0" id="pf_price" required aria-required="true" inputmode="decimal" value="' + (p.price || '') + '" placeholder="0.00" /></div>';
       html += '</div>';
-      html += '<div class="form-group"><label>规格/型号</label><input type="text" id="pf_spec" value="' + esc(p.spec || '') + '" placeholder="如：48×48mm、40A 等" /></div>';
-      html += '<div class="form-group"><label>产品描述</label><textarea id="pf_desc" rows="3" placeholder="简要描述产品特点">' + esc(p.description || '') + '</textarea></div>';
-      html += '<div class="form-group"><label>产品图片</label>';
+      html += '<div class="form-group"><label for="pf_spec">规格/型号</label><input type="text" id="pf_spec" value="' + esc(p.spec || '') + '" placeholder="如：48×48mm、40A 等" /></div>';
+      html += '<div class="form-group"><label for="pf_desc">产品描述</label><textarea id="pf_desc" rows="3" placeholder="简要描述产品特点">' + esc(p.description || '') + '</textarea></div>';
+      html += '<div class="form-group"><span id="pfImageLabel" style="display:block;font-size:11px;font-weight:700;margin-bottom:8px;color:var(--text-muted);letter-spacing:1px">产品图片</span>';
       html += '<div class="img-upload-row">';
-      html += '<label class="img-upload-preview">';
+      html += '<label class="img-upload-preview" aria-labelledby="pfImageLabel">';
       if (p.image) html += '<img src="' + esc(p.image) + '" alt="产品图片预览" id="pf_imgPreview" />';
-      else html += '<span id="pf_imgPreview" style="font-size:11px;color:#9ca3af;text-align:center;padding:8px">点击上传</span>';
-      html += '<input type="file" accept="image/*" id="pf_imgFile" style="display:none" /></label>';
+      else html += '<span id="pf_imgPreview" style="font-size:11px;color:#5F6B7A;text-align:center;padding:8px">点击上传</span>';
+      html += '<input type="file" accept="image/*" id="pf_imgFile" class="file-input" /></label>';
       html += '<div style="flex:1">';
-      html += '<input type="text" id="pf_imgUrl" placeholder="或输入图片URL" value="' + esc(p.image && p.image.indexOf('data:') !== 0 ? p.image : '') + '" style="width:100%;padding:12px 18px;border:1px solid var(--border);border-radius:16px;font-size:14px;background:var(--bg)" />';
+      html += '<label class="sr-only" for="pf_imgUrl">产品图片 URL</label><input type="url" id="pf_imgUrl" placeholder="或输入图片URL" value="' + esc(p.image && p.image.indexOf('data:') !== 0 ? p.image : '') + '" style="width:100%;padding:12px 18px;border:1px solid var(--border);border-radius:16px;font-size:14px;background:var(--bg)" />';
       html += '<div class="img-upload-hint">支持上传本地图片（≤500KB）或输入图片URL</div>';
       html += '</div></div></div>';
       html += '</div>';
       html += '<div class="admin-modal-footer">';
       html += '<button class="admin-btn secondary" id="pModalCancel">取消</button>';
       html += '<button class="admin-btn primary" id="pModalSave">保存</button>';
-      html += '</div></div></div>';
+      html += '</div></section></div>';
     }
 
     return html;
@@ -4021,6 +4295,7 @@ var qrcode = function() {
 
   function bindProductsEvents() {
     document.getElementById('addProductBtn').addEventListener('click', function() {
+      lastDialogTrigger = this;
       adminState.editingProduct = null;
       adminState.productModal = true;
       renderAdmin();
@@ -4035,6 +4310,7 @@ var qrcode = function() {
     });
     document.querySelectorAll('[data-edit]').forEach(function(btn) {
       btn.addEventListener('click', function() {
+        lastDialogTrigger = this;
         var id = this.dataset.edit;
         var p = state.products.find(function(x) { return x.id === id; });
         adminState.editingProduct = Object.assign({}, p);
@@ -4054,12 +4330,23 @@ var qrcode = function() {
         toast('已删除');
       });
     });
+    function closeProductModal() {
+      adminState.productModal = false;
+      renderAdmin();
+      restoreDialogFocus('addProductBtn');
+    }
     var mm = document.getElementById('pModalMask');
-    if (mm) mm.addEventListener('click', function(e) { if (e.target === mm) { adminState.productModal = false; renderAdmin(); } });
+    if (mm) mm.addEventListener('click', function(e) { if (e.target === mm) closeProductModal(); });
     var mc = document.getElementById('pModalClose');
-    if (mc) mc.addEventListener('click', function() { adminState.productModal = false; renderAdmin(); });
+    if (mc) mc.addEventListener('click', closeProductModal);
     var mcan = document.getElementById('pModalCancel');
-    if (mcan) mcan.addEventListener('click', function() { adminState.productModal = false; renderAdmin(); });
+    if (mcan) mcan.addEventListener('click', closeProductModal);
+    var pDialog = document.getElementById('pDialog');
+    if (pDialog) {
+      pDialog.addEventListener('keydown', function(e) { trapDialogKeydown(e, pDialog, closeProductModal); });
+      var nameField = document.getElementById('pf_name');
+      if (nameField) nameField.focus();
+    }
     var ms = document.getElementById('pModalSave');
     if (ms) ms.addEventListener('click', function() {
       var name = document.getElementById('pf_name').value.trim();
@@ -4073,10 +4360,10 @@ var qrcode = function() {
       if (imgPrev && imgPrev.tagName === 'IMG') image = imgPrev.src;
       else if (imgUrl) image = imgUrl;
 
-      if (!name) { toast('请输入产品名称'); return; }
+      if (!name) { toast('请输入产品名称'); document.getElementById('pf_name').setAttribute('aria-invalid','true'); document.getElementById('pf_name').focus(); return; }
       var priceNum = Number(price);
-      if (price === '' || !isFinite(priceNum) || priceNum < 0 || priceNum > MAX_PRICE) { toast('请输入 0 到 ' + MAX_PRICE + ' 之间的价格'); return; }
-      if (imgUrl && !safeImageUrl(imgUrl)) { toast('图片 URL 仅支持 http/https 链接'); return; }
+      if (price === '' || !isFinite(priceNum) || priceNum < 0 || priceNum > MAX_PRICE) { toast('请输入 0 到 ' + MAX_PRICE + ' 之间的价格'); document.getElementById('pf_price').setAttribute('aria-invalid','true'); document.getElementById('pf_price').focus(); return; }
+      if (imgUrl && !safeImageUrl(imgUrl)) { toast('图片 URL 仅支持 http/https 链接'); document.getElementById('pf_imgUrl').setAttribute('aria-invalid','true'); document.getElementById('pf_imgUrl').focus(); return; }
       if (image && !safeImageUrl(image)) { toast('产品图片格式不受支持'); return; }
 
       var list = state.products.slice();
@@ -4093,6 +4380,7 @@ var qrcode = function() {
       state.products = list;
       adminState.productModal = false;
       renderAdmin();
+      restoreDialogFocus('addProductBtn');
       toast(adminState.editingProduct ? '已更新' : '已添加');
     });
 
@@ -4141,13 +4429,13 @@ var qrcode = function() {
     var html = '';
     html += '<div class="admin-page-header">';
     html += '<h1 class="admin-page-title">订单管理</h1>';
-    html += '<div style="font-size:13px;color:#9ca3af">共 ' + orders.length + ' 个订单（仅当前浏览器）</div>';
+    html += '<div style="font-size:13px;color:#5F6B7A">共 ' + orders.length + ' 个订单（仅当前浏览器）</div>';
     html += '</div>';
 
     html += '<div class="admin-card">';
     html += '<div class="admin-toolbar">';
-    html += '<input type="text" id="oSearch" placeholder="搜索订单号/收货人/电话..." value="' + esc(adminState.oSearch) + '" />';
-    html += '<select id="oStatus">';
+    html += '<label class="sr-only" for="oSearch">搜索订单</label><input type="search" id="oSearch" placeholder="搜索订单号/收货人/电话..." value="' + esc(adminState.oSearch) + '" />';
+    html += '<label class="sr-only" for="oStatus">按状态筛选订单</label><select id="oStatus">';
     html += '<option value="all" ' + (adminState.oStatus === 'all' ? 'selected' : '') + '>全部状态</option>';
     html += '<option value="pending" ' + (adminState.oStatus === 'pending' ? 'selected' : '') + '>待付款</option>';
     html += '<option value="paid" ' + (adminState.oStatus === 'paid' ? 'selected' : '') + '>已付款</option>';
@@ -4166,8 +4454,8 @@ var qrcode = function() {
       return true;
     });
 
-    html += '<div style="overflow-x:auto"><table class="admin-table">';
-    html += '<thead><tr><th>订单号</th><th>收货人</th><th>电话</th><th>金额</th><th>商品</th><th>下单时间</th><th>状态</th><th style="width:200px">操作</th></tr></thead>';
+    html += '<div class="table-scroll" tabindex="0" role="region" aria-label="数据表格，可横向滚动"><table class="admin-table">';
+    html += '<thead><tr><th scope="col">订单号</th><th scope="col">收货人</th><th scope="col">电话</th><th scope="col">金额</th><th scope="col">商品</th><th scope="col">下单时间</th><th scope="col">状态</th><th scope="col" style="width:200px">操作</th></tr></thead>';
     html += '<tbody>';
     if (filtered.length === 0) {
       html += '<tr><td colspan="8"><div class="empty-state"><div class="empty-state-text">暂无订单数据</div></div></td></tr>';
@@ -4179,12 +4467,12 @@ var qrcode = function() {
         html += '<td>' + esc(o.phone) + '</td>';
         html += '<td style="color:var(--accent-text);font-weight:700">' + fmtPrice(o.totalAmount) + '</td>';
         html += '<td>' + o.totalQty + ' 件</td>';
-        html += '<td style="font-size:12px;color:#9ca3af">' + fmtDate(o.createdAt) + '</td>';
+        html += '<td style="font-size:12px;color:#5F6B7A">' + fmtDate(o.createdAt) + '</td>';
         html += '<td><span class="status-badge ' + o.status + '">' + getStatusText(o.status) + '</span></td>';
         html += '<td><div class="admin-table-actions">';
-        html += '<button class="admin-btn small secondary" data-oview="' + esc(o.id) + '">详情</button>';
-        html += '<button class="admin-btn small secondary" data-ocopy="' + esc(o.id) + '">复制</button>';
-        html += '<button class="admin-btn small danger" data-odel="' + esc(o.id) + '">删除</button>';
+        html += '<button class="admin-btn small secondary" data-oview="' + esc(o.id) + '" aria-label="查看订单 ' + esc(o.id) + ' 详情">详情</button>';
+        html += '<button class="admin-btn small secondary" data-ocopy="' + esc(o.id) + '" aria-label="复制订单 ' + esc(o.id) + '">复制</button>';
+        html += '<button class="admin-btn small danger" data-odel="' + esc(o.id) + '" aria-label="删除订单 ' + esc(o.id) + '">删除</button>';
         html += '</div></td>';
         html += '</tr>';
       });
@@ -4196,13 +4484,13 @@ var qrcode = function() {
     if (adminState.orderModal && adminState.viewingOrder) {
       var o = adminState.viewingOrder;
       html += '<div class="admin-modal-mask" id="oModalMask">';
-      html += '<div class="admin-modal" style="max-width:560px">';
-      html += '<div class="admin-modal-header"><span class="admin-modal-title">订单详情</span>';
-      html += '<div class="admin-modal-close" id="oModalClose">×</div></div>';
+      html += '<section class="admin-modal" id="oDialog" role="dialog" aria-modal="true" aria-labelledby="oDialogTitle" style="max-width:560px">';
+      html += '<div class="admin-modal-header"><h2 class="admin-modal-title" id="oDialogTitle">订单详情</h2>';
+      html += '<button type="button" class="admin-modal-close" id="oModalClose" aria-label="关闭订单详情">×</button></div>';
       html += '<div class="admin-modal-body">';
 
       html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">';
-      html += '<div><div style="font-family:monospace;font-weight:700">' + o.id + '</div><div style="font-size:12px;color:#9ca3af;margin-top:2px">' + fmtDate(o.createdAt) + '</div></div>';
+      html += '<div><div style="font-family:monospace;font-weight:700">' + o.id + '</div><div style="font-size:12px;color:#5F6B7A;margin-top:2px">' + fmtDate(o.createdAt) + '</div></div>';
       html += '<span class="status-badge ' + esc(o.status) + '">' + getStatusText(o.status) + '</span>';
       html += '</div>';
 
@@ -4219,9 +4507,9 @@ var qrcode = function() {
       o.items.forEach(function(item, idx) {
         html += '<div style="display:flex;padding:10px 0;border-bottom:' + (idx < o.items.length-1 ? '1px solid var(--border)' : 'none') + ';font-size:13px;align-items:center">';
         html += '<div style="flex:1"><div>' + esc(item.name) + '</div>';
-        if (item.spec || item.remark) html += '<div style="font-size:12px;color:#9ca3af;margin-top:2px">' + esc(item.spec || '') + (item.remark ? ' · 备注：' + esc(item.remark) : '') + '</div>';
+        if (item.spec || item.remark) html += '<div style="font-size:12px;color:#5F6B7A;margin-top:2px">' + esc(item.spec || '') + (item.remark ? ' · 备注：' + esc(item.remark) : '') + '</div>';
         html += '</div>';
-        html += '<div style="text-align:right"><div style="color:var(--accent-text);font-weight:700">¥' + (item.price*item.qty).toFixed(2) + '</div><div style="font-size:12px;color:#9ca3af">¥' + item.price + ' × ' + item.qty + '</div></div>';
+        html += '<div style="text-align:right"><div style="color:var(--accent-text);font-weight:700">¥' + (item.price*item.qty).toFixed(2) + '</div><div style="font-size:12px;color:#5F6B7A">¥' + item.price + ' × ' + item.qty + '</div></div>';
         html += '</div>';
       });
       html += '<div style="display:flex;justify-content:space-between;padding:14px 0;font-weight:700;align-items:baseline"><span>合计（' + o.totalQty + '件）</span><span style="color:var(--accent-text);font-size:20px">¥' + o.totalAmount.toFixed(2) + '</span></div>';
@@ -4235,7 +4523,7 @@ var qrcode = function() {
       html += '<div><div style="font-weight:700;font-size:13px;margin-bottom:10px;letter-spacing:1px">更新状态</div>';
       html += '<div style="display:flex;gap:8px;flex-wrap:wrap">';
       ORDER_STATUSES.forEach(function(s) {
-        html += '<button class="status-badge ' + s + '" style="cursor:pointer;padding:6px 16px;' + (o.status === s ? 'outline:2px solid currentColor;outline-offset:-2px' : '') + '" data-ustatus="' + s + '">';
+        html += '<button type="button" class="status-badge ' + s + '" aria-pressed="' + (o.status === s) + '" aria-label="将订单状态设为' + getStatusText(s) + '" style="cursor:pointer;padding:10px 16px;' + (o.status === s ? 'outline:2px solid currentColor;outline-offset:-2px' : '') + '" data-ustatus="' + s + '">';
         html += (o.status === s ? '✓ ' : '') + getStatusText(s);
         html += '</button>';
       });
@@ -4245,7 +4533,7 @@ var qrcode = function() {
       html += '<div class="admin-modal-footer">';
       html += '<button class="admin-btn secondary" id="oCopyBtn">复制订单</button>';
       html += '<button class="admin-btn primary" id="oCloseBtn">关闭</button>';
-      html += '</div></div></div>';
+      html += '</div></section></div>';
     }
 
     return html;
@@ -4262,6 +4550,7 @@ var qrcode = function() {
     });
     document.querySelectorAll('[data-oview]').forEach(function(btn) {
       btn.addEventListener('click', function() {
+        lastDialogTrigger = this;
         var id = this.dataset.oview;
         var o = getOrders().find(function(x) { return x.id === id; });
         adminState.viewingOrder = o;
@@ -4287,12 +4576,22 @@ var qrcode = function() {
       });
     });
 
+    function closeOrderModal() {
+      adminState.orderModal = false;
+      renderAdmin();
+      restoreDialogFocus(null);
+    }
     var mm = document.getElementById('oModalMask');
-    if (mm) mm.addEventListener('click', function(e) { if (e.target === mm) { adminState.orderModal = false; renderAdmin(); } });
+    if (mm) mm.addEventListener('click', function(e) { if (e.target === mm) closeOrderModal(); });
     var mc = document.getElementById('oModalClose');
-    if (mc) mc.addEventListener('click', function() { adminState.orderModal = false; renderAdmin(); });
+    if (mc) mc.addEventListener('click', closeOrderModal);
     var mcl = document.getElementById('oCloseBtn');
-    if (mcl) mcl.addEventListener('click', function() { adminState.orderModal = false; renderAdmin(); });
+    if (mcl) mcl.addEventListener('click', closeOrderModal);
+    var oDialog = document.getElementById('oDialog');
+    if (oDialog) {
+      oDialog.addEventListener('keydown', function(e) { trapDialogKeydown(e, oDialog, closeOrderModal); });
+      if (mc) mc.focus();
+    }
 
     var ocb = document.getElementById('oCopyBtn');
     if (ocb) ocb.addEventListener('click', function() {
@@ -4310,6 +4609,8 @@ var qrcode = function() {
           saveOrders(list);
           adminState.viewingOrder = list[idx];
           renderAdmin();
+          var statusBtn = document.querySelector('[data-ustatus="' + s + '"]');
+          if (statusBtn) statusBtn.focus();
           toast('状态已更新');
         }
       });
@@ -4327,47 +4628,47 @@ var qrcode = function() {
 
     html += '<div class="admin-card" style="max-width:700px">';
 
-    html += '<div class="settings-section"><div class="settings-section-title">基本信息</div>';
+    html += '<section class="settings-section"><h2 class="settings-section-title">基本信息</h2>';
     html += '<div class="form-row-2">';
-    html += '<div class="form-group"><label>店铺名称</label><input type="text" id="s_shopName" value="' + esc(s.shopName) + '" /></div>';
-    html += '<div class="form-group"><label>店铺副标题</label><input type="text" id="s_shopSubtitle" value="' + esc(s.shopSubtitle) + '" /></div>';
+    html += '<div class="form-group"><label for="s_shopName">店铺名称</label><input type="text" id="s_shopName" value="' + esc(s.shopName) + '" /></div>';
+    html += '<div class="form-group"><label for="s_shopSubtitle">店铺副标题</label><input type="text" id="s_shopSubtitle" value="' + esc(s.shopSubtitle) + '" /></div>';
     html += '</div>';
     html += '<div class="form-row-2">';
-    html += '<div class="form-group"><label>联系电话</label><input type="text" id="s_contactPhone" value="' + esc(s.contactPhone) + '" /></div>';
-    html += '<div class="form-group"><label>联系人</label><input type="text" id="s_contactPerson" value="' + esc(s.contactPerson) + '" /></div>';
-    html += '</div></div>';
+    html += '<div class="form-group"><label for="s_contactPhone">联系电话</label><input type="text" id="s_contactPhone" value="' + esc(s.contactPhone) + '" /></div>';
+    html += '<div class="form-group"><label for="s_contactPerson">联系人</label><input type="text" id="s_contactPerson" value="' + esc(s.contactPerson) + '" /></div>';
+    html += '</div></section>';
 
-    html += '<div class="settings-section"><div class="settings-section-title">收款信息</div>';
+    html += '<section class="settings-section"><h2 class="settings-section-title">收款信息</h2>';
     html += '<div class="form-row-2">';
-    html += '<div class="form-group"><label>银行账号</label><input type="text" id="s_bankAccount" value="' + esc(s.bankAccount) + '" placeholder="银行卡号" /></div>';
-    html += '<div class="form-group"><label>开户银行</label><input type="text" id="s_bankName" value="' + esc(s.bankName) + '" placeholder="如：中国工商银行XX支行" /></div>';
+    html += '<div class="form-group"><label for="s_bankAccount">银行账号</label><input type="text" id="s_bankAccount" value="' + esc(s.bankAccount) + '" placeholder="银行卡号" /></div>';
+    html += '<div class="form-group"><label for="s_bankName">开户银行</label><input type="text" id="s_bankName" value="' + esc(s.bankName) + '" placeholder="如：中国工商银行XX支行" /></div>';
     html += '</div>';
-    html += '<div class="form-group"><label>开户名</label><input type="text" id="s_bankAccountName" value="' + esc(s.bankAccountName) + '" placeholder="账户持有人姓名/公司名" /></div>';
+    html += '<div class="form-group"><label for="s_bankAccountName">开户名</label><input type="text" id="s_bankAccountName" value="' + esc(s.bankAccountName) + '" placeholder="账户持有人姓名/公司名" /></div>';
     html += '<div class="form-row-2">';
-    html += '<div class="form-group"><label>支付宝账号</label><input type="text" id="s_alipay" value="' + esc(s.alipay) + '" /></div>';
-    html += '<div class="form-group"><label>微信支付账号</label><input type="text" id="s_wechatPay" value="' + esc(s.wechatPay) + '" /></div>';
+    html += '<div class="form-group"><label for="s_alipay">支付宝账号</label><input type="text" id="s_alipay" value="' + esc(s.alipay) + '" /></div>';
+    html += '<div class="form-group"><label for="s_wechatPay">微信支付账号</label><input type="text" id="s_wechatPay" value="' + esc(s.wechatPay) + '" /></div>';
     html += '</div>';
-    html += '<div class="form-group"><label>转账说明</label><textarea id="s_payNotice" rows="3" placeholder="显示在订单页面的付款提示">' + esc(s.payNotice || '') + '</textarea></div>';
-    html += '</div>';
+    html += '<div class="form-group"><label for="s_payNotice">转账说明</label><textarea id="s_payNotice" rows="3" placeholder="显示在订单页面的付款提示">' + esc(s.payNotice || '') + '</textarea></div>';
+    html += '</section>';
 
-    html += '<div class="settings-section"><div class="settings-section-title">安全设置</div>';
+    html += '<section class="settings-section"><h2 class="settings-section-title">安全设置</h2>';
     html += '<div class="form-row-2">';
-    html += '<div class="form-group"><label for="s_adminPassword">新管理密码（留空不修改）</label><input type="password" id="s_adminPassword" autocomplete="new-password" placeholder="至少 8 位，含字母和数字" /></div>';
+    html += '<div class="form-group"><label for="s_adminPassword">新管理密码（留空不修改）</label><input type="password" id="s_adminPassword" autocomplete="new-password" placeholder="至少 8 位，含字母和数字" aria-describedby="sAdminPwdHelp" /><p class="sr-only" id="sAdminPwdHelp">留空表示不修改密码；如填写，至少 8 位并同时包含字母和数字</p></div>';
     html += '<div class="form-group"><label for="s_adminPassword2">再次输入新密码</label><input type="password" id="s_adminPassword2" autocomplete="new-password" placeholder="再次输入" /></div>';
     html += '</div><div style="font-size:12px;color:#6b7280;margin-top:4px">密码以加盐哈希保存在当前浏览器，不会以明文显示或导出。前端校验不能替代服务器认证，请勿复用重要密码。</div>';
     html += '<div style="margin-top:4px;padding:12px 14px;background:#EFF6FF;border-radius:10px;font-size:12px;color:#1E40AF;line-height:1.7">';
     html += '<strong>注意：</strong>密码哈希和所有数据仅保存在<strong>当前浏览器</strong>中。换设备、换浏览器或清缓存后，需要重新设置密码并导入备份。<br>';
     html += '如需在手机/其他电脑使用，请使用下方「导出配置」和「导入配置」功能同步。';
     html += '</div>';
-    html += '</div>';
+    html += '</section>';
 
-    html += '<div class="settings-section"><div class="settings-section-title">数据管理</div>';
+    html += '<section class="settings-section"><h2 class="settings-section-title">数据管理</h2>';
     html += '<div style="padding:12px 14px;background:#F0FDF4;border-radius:10px;font-size:12px;color:#166534;line-height:1.7;margin-bottom:12px">';
     html += '<strong>快速同步</strong>：在电脑上设置好所有内容后，点「导出配置」，然后用手机登录后台「导入配置」，即可同步所有设置、密码和产品数据。';
     html += '</div>';
     html += '<div style="display:flex;gap:10px;flex-wrap:wrap">';
     html += '<button class="admin-btn secondary" id="s_exportBtn">↓ 导出配置</button>';
-    html += '<label class="admin-btn secondary">↑ 导入配置<input type="file" accept=".json" id="s_importFile" style="display:none" /></label>';
+    html += '<label class="admin-btn secondary">↑ 导入配置<input type="file" accept=".json" id="s_importFile" class="file-input" /></label>';
     html += '<button class="admin-btn danger" id="s_clearBtn">× 清除所有数据</button>';
     html += '</div>';
     html += '<div style="font-size:12px;color:#6b7280;margin-top:10px;line-height:1.7">';
@@ -4379,7 +4680,7 @@ var qrcode = function() {
     html += '<strong>💡 推荐：打包发布</strong><br>';
     html += '修改设置后，可去左侧「打包发布」生成定制版 HTML 并部署；新设备打开时会使用内嵌的产品与收款信息。密码哈希也会内嵌，仍应避免使用弱密码。订单不会跨设备自动同步。';
     html += '</div>';
-    html += '</div>';
+    html += '</section>';
 
     html += '</div>';
     return html;
@@ -4389,10 +4690,10 @@ var qrcode = function() {
     document.getElementById('saveSettingsBtn').addEventListener('click', function() {
       var btn = this;
       var shopName = document.getElementById('s_shopName').value.trim();
-      if (!shopName) { toast('店铺名称不能为空'); return; }
+      if (!shopName) { toast('店铺名称不能为空'); document.getElementById('s_shopName').setAttribute('aria-invalid','true'); document.getElementById('s_shopName').focus(); return; }
       var contactPhone = document.getElementById('s_contactPhone').value.trim();
       if (contactPhone && !/^(1[3-9]\d{9}|0\d{2,3}[- ]?\d{7,8})$/.test(contactPhone.replace(/\s/g, ''))) {
-        toast('联系电话格式不正确'); return;
+        toast('联系电话格式不正确'); document.getElementById('s_contactPhone').setAttribute('aria-invalid','true'); document.getElementById('s_contactPhone').focus(); return;
       }
       var newPwd = document.getElementById('s_adminPassword').value;
       var newPwd2 = document.getElementById('s_adminPassword2').value;
@@ -4480,22 +4781,22 @@ var qrcode = function() {
     }
 
     html += '<div class="admin-card" style="max-width:500px;text-align:center">';
-    html += '<div class="qr-code-display"><canvas id="qrCanvasAdmin"></canvas></div>';
+    html += '<div class="qr-code-display"><canvas id="qrCanvasAdmin" role="img" aria-label="店铺下单二维码"></canvas></div>';
     html += '<div class="qr-page-tip">';
-    html += '<h3 style="margin-bottom:8px;color:#1A1A1A;font-size:18px;font-weight:700">' + esc(state.settings.shopName) + '</h3>';
+    html += '<h2 style="margin-bottom:8px;color:#1A1A1A;font-size:18px;font-weight:700">' + esc(state.settings.shopName) + '</h2>';
     html += '<p>客户扫码即可进入下单页面</p>';
     html += '</div>';
 
     // 网址显示 + 复制
     html += '<div class="qr-url-row">';
     html += '<div class="qr-url-text" id="pageUrlText"></div>';
-    html += '<button class="qr-url-copy-btn" id="qrCopyUrlBtn">复制</button>';
+    html += '<button type="button" class="qr-url-copy-btn" id="qrCopyUrlBtn">复制网址</button>';
     html += '</div>';
-    html += '<div style="font-size:11px;color:#9ca3af;text-align:left;padding-left:4px">↑ 扫码后打开的网址</div>';
+    html += '<div style="font-size:11px;color:#5F6B7A;text-align:left;padding-left:4px">↑ 扫码后打开的网址</div>';
 
     html += '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px">';
     html += '<div style="display:flex;align-items:center;gap:8px">';
-    html += '<label style="font-size:13px;color:#6b7280">尺寸：</label>';
+    html += '<label for="qrSizeSel" style="font-size:13px;color:#4B5563">尺寸：</label>';
     html += '<select id="qrSizeSel" style="padding:8px 14px;border:1px solid var(--border);border-radius:999px;font-size:13px;background:var(--bg)">';
     html += '<option value="300" ' + (adminState.qrSize === 300 ? 'selected' : '') + '>300px（小）</option>';
     html += '<option value="400" ' + (adminState.qrSize === 400 ? 'selected' : '') + '>400px（中，推荐）</option>';
@@ -4506,7 +4807,7 @@ var qrcode = function() {
     html += '</div></div>';
 
     html += '<div class="admin-card" style="max-width:500px;margin-top:20px">';
-    html += '<h3 style="font-size:15px;margin-bottom:12px;font-weight:700">使用说明</h3>';
+    html += '<h2 style="font-size:15px;margin-bottom:12px;font-weight:700">使用说明</h2>';
     html += '<ul style="font-size:13px;color:#4b5563;line-height:2;padding-left:20px">';
     html += '<li>下载二维码图片后，可打印贴在产品包装或宣传册上</li>';
     html += '<li>客户使用微信/手机浏览器扫码即可进入下单页面</li>';
@@ -4526,7 +4827,7 @@ var qrcode = function() {
     // 部署提示（仅 file:// 时显示详细版）
     if (isFile) {
       html += '<div class="admin-card" style="max-width:500px;margin-top:20px">';
-      html += '<h3 style="font-size:15px;margin-bottom:12px;font-weight:700">快速部署方式（免费）</h3>';
+      html += '<h2 style="font-size:15px;margin-bottom:12px;font-weight:700">快速部署方式（免费）</h2>';
       html += '<div style="font-size:13px;color:#4b5563;line-height:1.9">';
       html += '<p><strong>方式一：Gitee Pages（国内访问快）</strong><br>';
       html += '1. 注册 gitee.com 账号<br>';
@@ -4658,7 +4959,7 @@ var qrcode = function() {
     // 当前配置概览
     html += '<div style="background:#F9FAFB;border-radius:12px;padding:16px;margin-bottom:20px">';
     html += '<div style="font-size:13px;color:#374151;font-weight:600;margin-bottom:10px">当前配置概览</div>';
-    html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;font-size:13px">';
+    html += '<div class="package-grid">';
     html += '<div><span style="color:#6b7280">店铺名称：</span>' + esc(s.shopName) + '</div>';
     html += '<div><span style="color:#6b7280">管理密码：</span>' + (hasAdminPassword() ? '已设置（哈希）' : '未设置') + '</div>';
     html += '<div><span style="color:#6b7280">产品数量：</span>' + productCount + ' 个</div>';
@@ -4669,14 +4970,14 @@ var qrcode = function() {
     // 选项
     html += '<div style="margin-bottom:20px">';
     html += '<label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer">';
-    html += '<input type="checkbox" id="pkgIncludeOrders" style="margin-top:3px" />';
+    html += '<input type="checkbox" id="pkgIncludeOrders" aria-describedby="pkgIncludeOrdersHelp" />';
     html += '<div style="font-size:13px;line-height:1.6">';
     html += '<strong>包含订单数据</strong><br>';
-    html += '<span style="color:#6b7280">默认不包含。订单是商家私有数据，不需要放进客户访问的页面。如确需在其他设备查看历史订单，可勾选。</span>';
+    html += '<span id="pkgIncludeOrdersHelp" style="color:#4B5563">默认不包含。订单是商家私有数据，不需要放进客户访问的页面。如确需在其他设备查看历史订单，可勾选。</span>';
     html += '</div></label></div>';
 
     // 进度状态
-    html += '<div id="pkgProgress" style="display:none;margin-bottom:16px;padding:12px 16px;background:#EFF6FF;border-radius:10px;font-size:13px;color:#1E40AF">';
+    html += '<div id="pkgProgress" role="status" aria-live="polite" style="display:none;margin-bottom:16px;padding:12px 16px;background:#EFF6FF;border-radius:10px;font-size:13px;color:#1E40AF">';
     html += '正在生成定制版 HTML，请稍候…</div>';
 
     html += '<button class="admin-btn primary" id="pkgGenerateBtn" style="width:100%;height:48px;font-size:15px;font-weight:700">';
@@ -4686,7 +4987,7 @@ var qrcode = function() {
 
     // 使用说明
     html += '<div class="admin-card" style="max-width:680px;margin-top:20px">';
-    html += '<h3 style="font-size:15px;margin-bottom:12px;font-weight:700">使用流程</h3>';
+    html += '<h2 style="font-size:15px;margin-bottom:12px;font-weight:700">使用流程</h2>';
     html += '<div style="font-size:13px;color:#4b5563;line-height:2">';
     html += '<p><strong>第 1 步：</strong>在「店铺设置」和「产品管理」中设置好所有内容（产品、价格、密码、收款信息等）。</p>';
     html += '<p><strong>第 2 步：</strong>点击上方按钮，生成定制版 HTML 文件，浏览器会自动下载。</p>';
